@@ -2,6 +2,7 @@ import { memo, type ReactNode } from 'react'
 import type { ItemFlip } from '@ge/engine'
 import { useSpikeFlag } from '../api/useThinSpikes'
 import { gpShort, signed, stripUncharged } from '../lib/format'
+import { TAG_LABELS, type ItemTag } from '../lib/itemTags'
 import { useWatchlist } from '../state/watchlist'
 import { PriceLine, ProfitFooter } from './DetailLines'
 import { FlipRow } from './FlipRow'
@@ -10,7 +11,12 @@ import { LogBuy } from './LogBuy'
 import { Sparkline } from './Sparkline'
 import { spikeBadges } from './SpikeWarning'
 
-export const ItemFlipRow = memo(function ItemFlipRow ({ flip, expanded, onToggle, footer }: { flip: ItemFlip; expanded: boolean; onToggle: (id: number) => void; footer?: ReactNode }) {
+function rowBadges (spike: readonly string[] | undefined, tags: readonly ItemTag[] | undefined): readonly string[] | undefined {
+  const all = [...(spike ?? []), ...(tags ?? []).map(t => TAG_LABELS[t])]
+  return all.length ? all : undefined
+}
+
+export const ItemFlipRow = memo(function ItemFlipRow ({ flip, expanded, onToggle, footer, tags }: { flip: ItemFlip; expanded: boolean; onToggle: (id: number) => void; footer?: ReactNode; tags?: readonly ItemTag[] }) {
   const { isStarred, toggle } = useWatchlist()
   const entry = { kind: 'item', id: flip.id } as const
   const losing = flip.profit <= 0
@@ -24,7 +30,7 @@ export const ItemFlipRow = memo(function ItemFlipRow ({ flip, expanded, onToggle
       value={signed(flip.profit)}
       valueTone={losing ? 'ink' : 'profit'}
       valueCaption="each"
-      badges={spikeBadges(spike)}
+      badges={rowBadges(spikeBadges(spike), tags)}
       expanded={expanded}
       onToggle={() => onToggle(flip.id)}
     >
