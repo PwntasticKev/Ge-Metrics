@@ -36,6 +36,6 @@ export const formStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  label: { width: 80, fontSize: 13 },
+  label: { minWidth: 80, flexShrink: 0, fontSize: 13 },
   input: { flex: 1, fontSize: 15, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, fontVariant: ['tabular-nums'] }
 })
