@@ -157,3 +157,27 @@ describe('createWikiItemsService mapping persistence', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('daily volumes (regression: /volumes is ~1 hour, plain /24h lags days)', () => {
+  const NOV_25 = 1_795_651_200
+  const NOV_26 = NOV_25 + 86_400
+  const now = () => (NOV_26 + 2 * 86_400 + 17 * 3600) * 1000 // 28 Nov, 17:00 UTC
+
+  it('sums both sides of the 24h window', async () => {
+    const fetchImpl = fakeFetch({ [`/24h?timestamp=${NOV_26 + 86_400}`]: () => jsonResponse({ data: {} }), [`/24h?timestamp=${NOV_26}`]: () => jsonResponse({ data: {} }) })
+    const service = createWikiItemsService({ fetchImpl, now })
+    expect(await service.getDailyVolumes()).toEqual({ 4151: 14_000 })
+    expect(fetchImpl.mock.calls.map(([url]) => url)).not.toContain('https://prices.runescape.wiki/api/v1/osrs/volumes')
+  })
+
+  it('uses the newest published day when the plain /24h is days old', async () => {
+    const fetchImpl = fakeFetch({
+      '/24h': () => jsonResponse({ timestamp: NOV_25, data: { 4151: { highPriceVolume: 1, lowPriceVolume: 1 } } }),
+      [`/24h?timestamp=${NOV_26 + 86_400}`]: () => jsonResponse({ timestamp: NOV_26 + 86_400, data: {} }),
+      [`/24h?timestamp=${NOV_26}`]: () => jsonResponse({ timestamp: NOV_26, data: { 4151: { highPriceVolume: 300, lowPriceVolume: 200 } } })
+    })
+    const service = createWikiItemsService({ fetchImpl, now })
+    expect(await service.getDailyVolumes()).toEqual({ 4151: 500 })
+    expect((await service.getVolumes())[4151]).toMatchObject({ highPriceVolume: 300, lowPriceVolume: 200 })
+  })
+})

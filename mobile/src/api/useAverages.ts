@@ -16,9 +16,18 @@ export interface AveragesState {
   refresh: () => void
 }
 
+/** The /24h query, shared with useMarket (daily volume) under one key. */
+export const dayAveragesQuery = {
+  queryKey: ['averages', '24h'],
+  queryFn: () => fetchAverages('24h'),
+  refetchInterval: DAY_REFRESH_MS,
+  staleTime: DAY_REFRESH_MS / 2,
+  gcTime: PERSISTED_GC_TIME_MS
+} as const
+
 export function useAverages (): AveragesState {
   const h1 = useQuery({ queryKey: ['averages', '1h'], queryFn: () => fetchAverages('1h'), refetchInterval: HOUR_REFRESH_MS, staleTime: HOUR_REFRESH_MS / 2, gcTime: PERSISTED_GC_TIME_MS })
-  const h24 = useQuery({ queryKey: ['averages', '24h'], queryFn: () => fetchAverages('24h'), refetchInterval: DAY_REFRESH_MS, staleTime: DAY_REFRESH_MS / 2, gcTime: PERSISTED_GC_TIME_MS })
+  const h24 = useQuery(dayAveragesQuery)
   return {
     h1: h1.data,
     h24: h24.data,

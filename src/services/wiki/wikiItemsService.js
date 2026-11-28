@@ -3,6 +3,7 @@
 // the server used to return, so existing pages keep working unchanged.
 
 import { pricesCache } from '../local/pricesCache.js'
+import { dailyVolumesFrom, fetchFreshestDay } from '../../domain/flipping/dailyAverages.js'
 
 const WIKI_BASE_URL = 'https://prices.runescape.wiki/api/v1/osrs'
 // Shorter than the pages' 60s refresh so each refresh sees new prices, while
@@ -135,9 +136,19 @@ export function createWikiItemsService ({ fetchImpl = (...args) => fetch(...args
     return mapping
   })
 
+  // The plain /24h can lag by days; take the newest published day instead.
+  const getDayAverages = () => cached('day-averages', PRICES_TTL_MS, () =>
+    fetchFreshestDay(
+      timestamp => fetchJson(fetchImpl, timestamp === null ? '/24h' : `/24h?timestamp=${timestamp}`).then(b => requireDataMap(b, '/24h')),
+      Math.floor(now() / 1000)
+    ))
+
+  // Items traded per day: both sides of the 24h window.
+  const getDailyVolumes = async () => dailyVolumesFrom((await getDayAverages()).data)
+
   const getVolumes = () => cached('volumes', PRICES_TTL_MS, async () => {
     const [daily, hourly] = await Promise.all([
-      fetchJson(fetchImpl, '/24h').then(b => requireDataMap(b, '/24h')),
+      getDayAverages(),
       fetchJson(fetchImpl, '/1h').then(b => requireDataMap(b, '/1h'))
     ])
     return buildVolumeMap(daily, hourly, new Date(now()).toISOString())
@@ -149,7 +160,7 @@ export function createWikiItemsService ({ fetchImpl = (...args) => fetch(...args
     return first ? { lastUpdatedAt: first.lastUpdatedAt } : null
   }
 
-  return { getLatest, getMapping, getVolumes, getVolumesLastUpdated }
+  return { getLatest, getMapping, getVolumes, getDailyVolumes, getVolumesLastUpdated }
 }
 
 export const wikiItemsService = createWikiItemsService({ mappingStore: pricesCache })
