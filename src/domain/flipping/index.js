@@ -4,7 +4,7 @@
 export { geTax, GE_TAX_EXEMPT_IDS } from './geTax.js'
 export { createMarket, createMarketFromWiki } from './market.js'
 export { computeItemFlip, rankItemFlips } from './itemFlip.js'
-export { computeSetFlip, computeSetFlipOptions, rankSetFlips } from './setFlip.js'
+export { computeSetFlip, computeSetFlipOptions, rankSetFlips, setHolding } from './setFlip.js'
 export { buildRecipes, geSetRecipes, normalizeLegacyRecipe } from './recipes.js'
 export { itemRecipes as craftedRecipes } from './data/craftedRecipes.js'
 export { computeProcessFlip, rankProcessFlips } from './processFlip.js'

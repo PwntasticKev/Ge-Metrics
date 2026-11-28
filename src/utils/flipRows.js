@@ -103,7 +103,11 @@ function toCombinationRow (recipe, market, itemsById, sortBy, budget) {
     maxQty: flip.maxSets,
     potential: flip.potential,
     stale: flip.stale,
-    suspicious: flip.suspicious
+    suspicious: flip.suspicious,
+    // Already own the set: each part's sell price after splitting it.
+    holding: flip.holding
+      ? { ...flip.holding, parts: flip.holding.parts.map(p => ({ ...p, img: wikiImage(p.icon) })) }
+      : null
   }
 }
 

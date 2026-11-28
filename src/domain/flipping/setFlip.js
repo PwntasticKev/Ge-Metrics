@@ -47,7 +47,32 @@ function split (set, parts, conversionCost) {
   }
 }
 
-function finish (plan, { recipe, set, liquidityCap, nowSec, staleAfterSec }) {
+// Already holding the set: what each part sells for after splitting it, and
+// whether that beats selling the set whole. Null for one-way combinations or
+// when a part has no sell price.
+export function setHolding (recipe, market) {
+  const set = market.get(recipe.setId)
+  const parts = recipe.parts.map(p => ({ item: market.get(p.id), qty: p.qty }))
+  if (!recipe.reversible || !set || parts.some(p => !p.item?.high)) return null
+  const lines = parts.map(({ item, qty }) => {
+    const tax = geTax(item.high, item.id)
+    return Object.freeze({ id: item.id, name: item.name, icon: item.icon, qty, price: item.high, tax, net: item.high - tax })
+  })
+  const partsNet = sum(lines.map(l => l.net * l.qty)) - recipe.conversionCost
+  const setPrice = set.high || null
+  const setNet = setPrice === null ? null : setPrice - geTax(setPrice, set.id)
+  const best = setNet === null || partsNet > setNet ? 'parts' : 'set'
+  return Object.freeze({
+    parts: Object.freeze(lines),
+    partsNet,
+    setPrice,
+    setNet,
+    best,
+    gain: setNet === null ? null : Math.abs(partsNet - setNet)
+  })
+}
+
+function finish (plan, { recipe, set, liquidityCap, nowSec, staleAfterSec, holding }) {
   // Freshness of the quotes this direction actually trades on.
   const ageSec = oldestAgeSec(nowSec, plan.quoteTimes)
   const cost = sum(plan.buy.map(l => l.total)) + plan.conversionCost
@@ -75,7 +100,8 @@ function finish (plan, { recipe, set, liquidityCap, nowSec, staleAfterSec }) {
     potential: maxSets === null ? null : profit * maxSets,
     ageSec,
     stale: ageSec !== null && ageSec > staleAfterSec,
-    suspicious: roi > MAX_PLAUSIBLE_ROI
+    suspicious: roi > MAX_PLAUSIBLE_ROI,
+    holding
   })
 }
 
@@ -101,7 +127,8 @@ export function computeSetFlipOptions (recipe, market, { staleAfterSec = DEFAULT
       const fillable = fillablePer4h(item.dailyVolume)
       return fillable === null ? null : Math.floor(fillable / qty)
     })),
-    nowSec: market.nowSec
+    nowSec: market.nowSec,
+    holding: setHolding(recipe, market)
   }
 
   const plans = []

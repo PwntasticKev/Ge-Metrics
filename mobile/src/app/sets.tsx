@@ -42,7 +42,7 @@ export default function SetsScreen () {
         <ScreenHeader title="Sets" meta={market.market ? `${flips.length} profitable${settings.budget ? ` with ${gpShort(settings.budget)}` : ''}, ${minutesAgo(market.updatedAt)}` : undefined} search={{ value: query, onChange: setQuery, placeholder: 'Search sets' }}>
           <Tabs options={SORTS} value={sortBy} onChange={setSortBy} />
           <Pills options={KINDS} value={kind} onChange={setKind} />
-          {!settings.seenSetsTip ? <Notice text="Tap a set to see what to pay for each part and what to sell the set for." /> : null}
+          {!settings.seenSetsTip ? <Notice text="Tap a set to see what to pay for each part, what to sell the set for, and what each part sells for if you already hold the set." /> : null}
         </ScreenHeader>
       }
       data={flips}

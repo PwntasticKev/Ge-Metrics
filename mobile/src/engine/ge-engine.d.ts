@@ -69,6 +69,26 @@ declare module '@ge/engine' {
     readonly total: number
   }
 
+  export interface HoldingPart {
+    readonly id: number
+    readonly name: string
+    readonly icon: string | null
+    readonly qty: number
+    readonly price: number
+    readonly tax: number
+    readonly net: number
+  }
+
+  /** Already holding the set: sell it whole or split it and sell the parts. */
+  export interface SetHolding {
+    readonly parts: readonly HoldingPart[]
+    readonly partsNet: number
+    readonly setPrice: number | null
+    readonly setNet: number | null
+    readonly best: 'set' | 'parts'
+    readonly gain: number | null
+  }
+
   export interface SetFlip {
     readonly id: string
     readonly kind: 'ge-set' | 'combine'
@@ -90,6 +110,7 @@ declare module '@ge/engine' {
     readonly ageSec: number | null
     readonly stale: boolean
     readonly suspicious: boolean
+    readonly holding: SetHolding | null
   }
 
   export interface Recipe {
@@ -206,6 +227,7 @@ declare module '@ge/engine' {
   // Picks combine or split by `pickBy` after buy-limit, volume and budget caps.
   export function computeSetFlip (recipe: Recipe, market: Market, options?: { staleAfterSec?: number; pickBy?: SortMetric; budget?: number | null; minProfit?: number; includeSuspicious?: boolean }): SetFlip | null
   export function computeSetFlipOptions (recipe: Recipe, market: Market, options?: { staleAfterSec?: number }): SetFlip[] | null
+  export function setHolding (recipe: Recipe, market: Market): SetHolding | null
   export function rankSetFlips (recipes: readonly Recipe[], market: Market, options?: RankOptions & { budget?: number | null }): SetFlip[]
   export function buildRecipes (legacyRecipes?: LegacyRecipe[]): Recipe[]
   export const craftedRecipes: LegacyRecipe[]
