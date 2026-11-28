@@ -15,7 +15,7 @@ describe('shareCardText', () => {
       { label: 'Quantity', value: '70' }
     ])
     assert.equal(text.profit, '+2.02M')
-    assert.equal(text.profitEach, '+29K each')
+    assert.equal(text.profitEach, '+28.8K each')
     assert.equal(text.fills, '~2.5h')
     assert.equal(text.stamp, '26 Oct 2026, 14:05')
   })
