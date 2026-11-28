@@ -20,6 +20,8 @@ describe('geTax', () => {
   it('exempts items under 50 gp', () => expect(geTax(49, 1)).toBe(0))
   it('exempts Old school bonds', () => expect(geTax(10_000_000, 13190)).toBe(0))
   it('exempts teleport tablets and other wiki-listed items', () => expect(geTax(1000, 8007)).toBe(0)) // Varrock teleport
+  it('exempts every energy potion dose (wiki exemption list, May 2025)', () => [3008, 3010, 3012, 3014].forEach(id => expect(geTax(1000, id)).toBe(0)))
+  it('still taxes super energy', () => expect(geTax(1000, 3016)).toBe(20))
   it('handles bad input', () => expect(geTax(NaN, 1)).toBe(0))
 })
 

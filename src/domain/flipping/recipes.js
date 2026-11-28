@@ -84,7 +84,7 @@ export function buildRecipes (legacyRecipes = [], sets = geItemSets, wiki = wiki
     .map(normalized => ({ recipe: { name: normalized.via ?? normalized.skills ?? 'Recipe' }, normalized }))
   const crafted = [...handMade, ...fromWiki]
 
-  // Several recipes can make the same item (e.g. two pirate hat combos);
+  // Several recipes can make the same item (e.g. a crafted and a wiki recipe for one item);
   // keep their names so the rows can be told apart.
   const perSet = crafted.reduce((acc, { normalized }) => ({ ...acc, [normalized.setId]: (acc[normalized.setId] ?? 0) + 1 }), {})
   const labelled = crafted.map(({ recipe, normalized }) =>

@@ -1,4 +1,4 @@
-import type { WikiAverage, WikiMappingEntry, WikiPrice } from '@ge/engine'
+import { fetchFreshestDay, type WikiAverage, type WikiMappingEntry, type WikiPrice } from '@ge/engine'
 
 // OSRS Wiki real-time prices API. The wiki asks clients to send a
 // descriptive User-Agent; native fetch lets us set one.
@@ -48,13 +48,21 @@ export async function fetchLatest (): Promise<Record<string, WikiPrice>> {
   return dataMap<WikiPrice>(await getJson('/latest'), '/latest')
 }
 
-export async function fetchVolumes (): Promise<Record<string, number>> {
-  return dataMap<number>(await getJson('/volumes'), '/volumes')
-}
-
 // Average prices and trade counts over the last 5 minutes, hour or day.
 export async function fetchAverages (window: '5m' | '1h' | '24h'): Promise<Record<string, WikiAverage>> {
+  if (window === '24h') return fetchFreshDayAverages()
   return dataMap<WikiAverage>(await getJson(`/${window}`), `/${window}`)
+}
+
+// The newest published 24h averages. The plain /24h can lag by days, so the
+// engine also asks for the last complete UTC days by timestamp.
+export async function fetchFreshDayAverages (nowMs = Date.now()): Promise<Record<string, WikiAverage>> {
+  const fetchDay = async (timestamp: number | null) => {
+    const body = await getJson(timestamp === null ? '/24h' : `/24h?timestamp=${timestamp}`)
+    const data = dataMap<WikiAverage>(body, '/24h')
+    return { timestamp: isObject(body) && typeof body.timestamp === 'number' ? body.timestamp : null, data }
+  }
+  return (await fetchFreshestDay(fetchDay, Math.floor(nowMs / 1000))).data
 }
 
 // The 24h average for one past day; `timestamp` is that day's start (UTC seconds).

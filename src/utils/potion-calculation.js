@@ -88,7 +88,7 @@ export function processPotionData (itemMapping, allItems, itemVolumes) {
       }
 
       const sellPriceRaw = parseFloat(item4.high.toString().replace(/,/g, ''))
-      const sellPrice = sellPriceRaw - calculateGETax(sellPriceRaw) // Apply tax with cap
+      const sellPrice = sellPriceRaw - calculateGETax(sellPriceRaw, item4.id) // Apply tax with cap
       const combinations = []
       let bestProfitPerPotion = -Infinity
       let bestMethodDose = null

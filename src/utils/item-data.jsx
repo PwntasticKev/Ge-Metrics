@@ -40,7 +40,7 @@ const ItemData = () => {
           const userVoted = hasUserVoted(item.id)
           
           // Calculate base profit
-          const baseProfit = Math.floor(highPrice - lowPrice - calculateGETax(highPrice))
+          const baseProfit = Math.floor(highPrice - lowPrice - calculateGETax(highPrice, item.id))
           
           // Apply trash weight to profit for sorting
           const adjustedProfit = Math.floor(baseProfit * trashWeight)

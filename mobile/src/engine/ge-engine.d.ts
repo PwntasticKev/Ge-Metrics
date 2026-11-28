@@ -217,6 +217,17 @@ declare module '@ge/engine' {
     lowPriceVolume: number
   }
 
+  export interface WikiAveragesBody {
+    timestamp: number | null
+    data: Record<string, WikiAverage>
+  }
+  export const DAY_SEC: number
+  export function lastCompleteDayStart (nowSec: number): number
+  /** Newest non-empty /24h window: the default one or a recent dated day. */
+  export function fetchFreshestDay (fetchDay: (timestamp: number | null) => Promise<WikiAveragesBody>, nowSec: number): Promise<WikiAveragesBody>
+  /** Items traded per day: highPriceVolume + lowPriceVolume. */
+  export function dailyVolumesFrom (averages?: Record<string, WikiAverage>): Record<string, number>
+
   export interface PickOptions {
     h1?: Record<string, WikiAverage>
     h24?: Record<string, WikiAverage>

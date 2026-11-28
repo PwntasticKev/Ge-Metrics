@@ -1,7 +1,4 @@
-import {
-  TIMESERIES_URL,
-  VOLUMES_URL
-} from '../utils/constants.js'
+import { TIMESERIES_URL } from '../utils/constants.js'
 import { safeFetch } from '../utils/safeJsonParser.js'
 import { wikiItemsService } from '../services/wiki/wikiItemsService.js'
 
@@ -31,17 +28,16 @@ export const getMappingData = async () => {
   }
 }
 
-// Fetches the 24-hour volume data for all items
+// Items traded per day ({ [id]: count }) from the newest /24h window.
+// (/volumes used to be daily but now covers about an hour of trades.)
 export const getVolumeData = async () => {
-  console.log('[RSWikiAPI] Fetching volume data from:', VOLUMES_URL)
-  const result = await safeFetch(VOLUMES_URL, {}, {})
-  
-  if (!result.success) {
-    console.error('Failed to fetch volume data:', result.error)
-    return { success: false, error: result.error }
+  try {
+    const data = await wikiItemsService.getDailyVolumes()
+    return { success: true, data: { data } }
+  } catch (error) {
+    console.error('Failed to fetch volume data:', error)
+    return { success: false, error }
   }
-  
-  return { success: true, data: result.data }
 }
 
 // Fetches historical data for a specific item

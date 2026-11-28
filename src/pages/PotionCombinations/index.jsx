@@ -183,7 +183,7 @@ export default function PotionCombinations () {
         // For each (4) bought, you get (4/3) × (3) doses = 1.333... × (3) potions
         // Revenue per (4): (4/3) × (high3 - tax)
         // Cost per (4): low4
-        const revenuePer4 = (4 / 3) * Math.floor(high3 - calculateGETax(high3))
+        const revenuePer4 = (4 / 3) * Math.floor(high3 - calculateGETax(high3, item3.id))
         const profitPerPotion = Math.floor(revenuePer4 - low4)
         
         combinations.push({
@@ -209,7 +209,7 @@ export default function PotionCombinations () {
         // For each (4) bought, you get (4/2) × (2) doses = 2 × (2) potions
         // Revenue per (4): 2 × (high2 - tax)
         // Cost per (4): low4
-        const revenuePer4 = 2 * Math.floor(high2 - calculateGETax(high2))
+        const revenuePer4 = 2 * Math.floor(high2 - calculateGETax(high2, item2.id))
         const profitPerPotion = Math.floor(revenuePer4 - low4)
         
         combinations.push({
@@ -235,7 +235,7 @@ export default function PotionCombinations () {
         // For each (4) bought, you get (4/1) × (1) doses = 4 × (1) potions
         // Revenue per (4): 4 × (high1 - tax)
         // Cost per (4): low4
-        const revenuePer4 = 4 * Math.floor(high1 - calculateGETax(high1))
+        const revenuePer4 = 4 * Math.floor(high1 - calculateGETax(high1, item1.id))
         const profitPerPotion = Math.floor(revenuePer4 - low4)
         
         combinations.push({
