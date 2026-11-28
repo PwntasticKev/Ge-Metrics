@@ -9,7 +9,7 @@ import { useSlotsSummary } from '../../components/slots/useSlotAdvice'
 import { useGameUpdates } from '../../api/gameUpdates'
 import { gpShort, signed, utcDay } from '../../lib/format'
 import { PRICE_MOVING_KINDS } from '../../lib/gameUpdates'
-import { METHODS, PROCESSING_METHODS, rankMethod, type MethodDef } from '../../lib/methods'
+import { HERBLORE_METHODS, METHODS, PROCESSING_METHODS, rankMethod, type MethodDef } from '../../lib/methods'
 import { agoText, enabledCount } from '../../lib/alertState'
 import { useNow } from '../../lib/useNow'
 import { useAlerts } from '../../state/alerts'
@@ -58,19 +58,23 @@ function FeaturedCard ({ href, title, blurb, icon, best, bestLabel = 'Best now' 
   )
 }
 
-function SettingsLink () {
+function LinkRow ({ href, title, meta }: { href: Href; title: string; meta: string }) {
   const { palette } = useTheme()
-  const { settings } = useSettings()
-  const cash = settings.budget ? `Cash stack ${gpShort(settings.budget)}` : 'No cash stack set'
   return (
-    <Pressable onPress={() => router.push('/tools/settings')} style={({ pressed }) => [styles.group, styles.row, { backgroundColor: palette.card, borderColor: palette.rule }, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+    <Pressable onPress={() => router.push(href)} style={({ pressed }) => [styles.group, styles.row, { backgroundColor: palette.card, borderColor: palette.rule }, pressed && { opacity: 0.6 }]} accessibilityRole="button">
       <View style={{ flex: 1 }}>
-        <Text style={[styles.rowTitle, { color: palette.ink }]}>Settings</Text>
-        <Text style={[styles.rowMeta, { color: palette.muted }]}>{cash}, theme, orientation, filters</Text>
+        <Text style={[styles.rowTitle, { color: palette.ink }]}>{title}</Text>
+        <Text style={[styles.rowMeta, { color: palette.muted }]}>{meta}</Text>
       </View>
       <Text style={{ color: palette.muted, fontSize: 20 }}>›</Text>
     </Pressable>
   )
+}
+
+function SettingsLink () {
+  const { settings } = useSettings()
+  const cash = settings.budget ? `Cash stack ${gpShort(settings.budget)}` : 'No cash stack set'
+  return <LinkRow href="/tools/settings" title="Settings" meta={`${cash}, theme, orientation, filters`} />
 }
 
 function AlertsCard () {
@@ -135,6 +139,7 @@ export default function ToolsHub () {
   }, [updates.data])
 
   const featured = useMemo(() => FEATURED.map(f => ({ ...f, method: METHODS[f.key], best: bestFor(METHODS[f.key], market, settings) })), [market, settings])
+  const herblore = useMemo(() => HERBLORE_METHODS.map(method => ({ method, best: bestFor(method, market, settings) })), [market, settings])
   const processing = useMemo(
     () => PROCESSING_METHODS
       .map(method => ({ method, best: bestFor(method, market, settings) }))
@@ -148,6 +153,7 @@ export default function ToolsHub () {
       <ScrollView ref={scrollRef} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.list}>
         <Text style={[styles.section, styles.firstSection, { color: palette.muted }]}>Market</Text>
         <FeaturedCard href="/tools/scanner" title="Market scanner" blurb="Margins that just opened, steady 7-day trends, dips below the 30-day mean, and whether the market is up or down today." icon="Market stall.png" best={null} />
+        <FeaturedCard href="/tools/market-watch" title="Market watch" blurb="Eight category indexes, from food and runes to raid uniques and bot-farmed resources, with each item's 24h move." icon="Shark.png" best={null} />
         <FeaturedCard href="/tools/coming-up" title="Coming up" blurb="Items named in dev blogs, polls and next-week news, before they ship. Buy early; see what already moved." icon="Spyglass.png" best={null} />
         <FeaturedCard href="/tools/pumps" title="Pumps & dumps" blurb="Sharp price moves on few trades. They often snap back, so don't buy into them." icon="Grand Exchange icon.png" best={null} />
         <FeaturedCard
@@ -168,7 +174,13 @@ export default function ToolsHub () {
         {featured.map(f => (
           <FeaturedCard key={f.key} href={`/tools/${f.key}`} title={f.method.title} blurb={f.method.blurb} icon={f.icon} best={f.best} />
         ))}
+        <FeaturedCard href="/tools/nightmare-zone" title="Nightmare Zone" blurb="Turn NMZ points into herb boxes: 9,500 points each, 15 a day, priced from live herb prices." icon="Grimy ranarr weed.png" best={null} />
         <FeaturedCard href="/tools/high-alchemy" title="High Alchemy" blurb="Buy at the GE, cast High Level Alchemy, keep the coins. Nature rune included." icon="Nature rune.png" best={null} />
+
+        <Text style={[styles.section, { color: palette.muted }]}>Herblore</Text>
+        <View style={[styles.group, { backgroundColor: palette.card, borderColor: palette.rule }]}>
+          {herblore.map((h, i) => <MethodRow key={h.method.key} method={h.method} best={h.best} last={i === herblore.length - 1} />)}
+        </View>
 
         <Text style={[styles.section, { color: palette.muted }]}>Processing</Text>
         <View style={[styles.group, { backgroundColor: palette.card, borderColor: palette.rule }]}>
@@ -176,6 +188,7 @@ export default function ToolsHub () {
         </View>
 
         <SettingsLink />
+        <LinkRow href="/tools/how-it-works" title="How it works" meta="Profit, GE tax, buy limits, stale and fluke prices" />
 
         <Text style={[styles.note, { color: palette.muted }]}>Everything here comes from the OSRS Wiki and only includes methods you can fully buy and sell on the Grand Exchange, so profits are live. GP/hour is capped by buy limits.</Text>
       </ScrollView>

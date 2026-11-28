@@ -177,9 +177,26 @@ declare module '@ge/engine' {
     recipes: ProcessRecipe[]
   }
   export const processingMethods: ProcessingMethod[]
+  export const FILLED_PLANT_POT_ID: number
+  export const MAX_SMITHING_LEVEL: number
+  export const BARROWS_REPAIR_COST: Readonly<Record<'helm' | 'body' | 'legs' | 'weapon', number>>
+  /** NPC repair fee, or the POH armour stand fee (× (1 − level / 200)) when a Smithing level is given. */
+  export function barrowsRepairCost (slot: string, smithingLevel?: number | null): number | null
+  export function saplingRecipes (): ProcessRecipe[]
+  export function barrowsRepairRecipes (options?: { smithingLevel?: number | null }): ProcessRecipe[]
+  export interface HerbBoxHerb { readonly id: number; readonly name: string; readonly weight: number }
+  export const HERB_BOX: { readonly points: number; readonly perDay: number; readonly rolls: number; readonly source: string; readonly herbs: readonly HerbBoxHerb[] }
+  export interface HerbBoxValue {
+    /** Expected coins from one box, after GE tax. */
+    readonly value: number
+    readonly herbs: readonly { id: number; name: string; icon: string | null; net: number; expectedQty: number; value: number }[]
+  }
+  export function herbBoxValue (market: Market): HerbBoxValue | null
   export function withBudget<T extends { profit: number; potential: number | null }> (flips: T[], budget: number | null, sortBy?: string): T[]
 
   export function geTax (sellPrice: number, itemId?: number): number
+  /** Items on the wiki's GE tax exemption list. */
+  export const GE_TAX_EXEMPT_IDS: ReadonlySet<number>
   export function createMarketFromWiki (
     data: { mapping: WikiMappingEntry[]; latest: Record<string, WikiPrice>; volumes?: Record<string, number> },
     options?: { nowSec?: number }
