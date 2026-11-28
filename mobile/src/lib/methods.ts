@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { decantingRecipes, herbCleaningRecipes, moneyMakingRecipes, potionRecipes, processingMethods, rankProcessFlips, unfinishedPotionRecipes, withBudget, type MarketItem, type Market, type ProcessFlip, type ProcessRecipe } from '@ge/engine'
+import { barrowsRepairRecipes, decantingRecipes, herbCleaningRecipes, MAX_SMITHING_LEVEL, saplingRecipes, moneyMakingRecipes, potionRecipes, processingMethods, rankProcessFlips, unfinishedPotionRecipes, withBudget, type MarketItem, type Market, type ProcessFlip, type ProcessRecipe } from '@ge/engine'
 import { useSettings, type Settings } from '../state/settings'
 
 export type ProcessSort = 'perHour' | 'potential' | 'profit' | 'roi'
@@ -13,7 +13,9 @@ export interface MethodDef {
   group: 'live' | 'processing'
   sorts: readonly { value: ProcessSort; label: string }[]
   defaultSort: ProcessSort
-  recipes: (market: Market) => readonly ProcessRecipe[]
+  /** Optional skill level the recipes depend on, e.g. Smithing for Barrows repair. */
+  level?: { label: string; max: number }
+  recipes: (market: Market, level?: number | null) => readonly ProcessRecipe[]
 }
 
 const MONEY_MAKERS: MethodDef = {
@@ -130,13 +132,47 @@ const PROCESSING: MethodDef[] = processingMethods.map((m, i) => ({
   recipes: () => PROCESSING_RECIPES[i]
 }))
 
+// Ported from the website's Saplings and Barrows repair pages, with the
+// item ids corrected (see src/domain/flipping/data).
+const SAPLING_RECIPES = saplingRecipes()
+const SAPLINGS: MethodDef = {
+  key: 'saplings',
+  group: 'processing',
+  title: 'Saplings',
+  blurb: 'Seed + filled plant pot makes a seedling. Water it and it grows into a sapling in a few minutes. Needs a gardening trowel and a watering can.',
+  requirements: 'Members; Farming level of the tree to plant the seed',
+  source: 'https://oldschool.runescape.wiki/w/Sapling',
+  sorts: PER_4H_SORTS,
+  defaultSort: 'potential',
+  recipes: () => SAPLING_RECIPES
+}
+
+const BARROWS_NPC_RECIPES = barrowsRepairRecipes()
+let barrowsCache: { level: number; recipes: ProcessRecipe[] } | null = null
+const BARROWS_REPAIR: MethodDef = {
+  key: 'barrows-repair',
+  group: 'processing',
+  title: 'Barrows repair',
+  blurb: 'Buy fully degraded Barrows pieces, repair them, sell them repaired. Priced at Bob\'s full NPC fee: 60k helm, 90k body, 80k legs, 100k weapon. A POH armour stand charges that × (1 − Smithing level / 200); enter your level to price it there.',
+  requirements: 'Members; armour stand repairs need a house with a workshop',
+  source: 'https://oldschool.runescape.wiki/w/Barrows_equipment',
+  sorts: PER_4H_SORTS,
+  defaultSort: 'potential',
+  level: { label: 'Smithing', max: MAX_SMITHING_LEVEL },
+  recipes: (_market, level) => {
+    if (!level) return BARROWS_NPC_RECIPES
+    if (barrowsCache?.level !== level) barrowsCache = { level, recipes: barrowsRepairRecipes({ smithingLevel: level }) }
+    return barrowsCache.recipes
+  }
+}
+
 export const METHODS: Record<string, MethodDef> = Object.fromEntries(
-  [MONEY_MAKERS, POTIONS, DECANTING, UNFINISHED_POTIONS, HERB_CLEANING, ...PROCESSING].map(m => [m.key, m])
+  [MONEY_MAKERS, POTIONS, DECANTING, UNFINISHED_POTIONS, HERB_CLEANING, ...PROCESSING, SAPLINGS, BARROWS_REPAIR].map(m => [m.key, m])
 )
-export const PROCESSING_METHODS = PROCESSING
+export const PROCESSING_METHODS: readonly MethodDef[] = [...PROCESSING, SAPLINGS, BARROWS_REPAIR]
 
 const recipeById = new Map<string, ProcessRecipe>(
-  [...moneyMakingRecipes, ...POTION_RECIPES, ...PROCESSING_RECIPES.flat()].map(r => [r.id, r])
+  [...moneyMakingRecipes, ...POTION_RECIPES, ...PROCESSING_RECIPES.flat(), ...SAPLING_RECIPES, ...BARROWS_NPC_RECIPES].map(r => [r.id, r])
 )
 export const recipeMeta = (id: string): ProcessRecipe | undefined => recipeById.get(id)
 
@@ -153,19 +189,19 @@ const MAX_ROWS = 200
 
 // One ranking used by both the method lists and the Tools hub, so the hub's
 // "best now" always matches the top of the list.
-export function rankMethod (market: Market, method: MethodDef, sortBy: ProcessSort, settings: Settings, query = ''): ProcessFlip[] {
+export function rankMethod (market: Market, method: MethodDef, sortBy: ProcessSort, settings: Settings, query = '', level: number | null = null): ProcessFlip[] {
   const q = query.trim().toLowerCase()
-  return withBudget(rankProcessFlips(method.recipes(market), market, { sortBy, includeSuspicious: !settings.hideFlukes }), settings.budget, sortBy)
+  return withBudget(rankProcessFlips(method.recipes(market, level), market, { sortBy, includeSuspicious: !settings.hideFlukes }), settings.budget, sortBy)
     .filter(f => !settings.hideStale || !f.stale)
     .filter(f => settings.membersItems || recipeMeta(f.id)?.members !== true)
     .filter(f => !q || f.name.toLowerCase().includes(q))
 }
 
-export function useRankedProcess (market: Market | null, method: MethodDef, sortBy: ProcessSort, query: string): { flips: ProcessFlip[]; total: number } {
+export function useRankedProcess (market: Market | null, method: MethodDef, sortBy: ProcessSort, query: string, level: number | null = null): { flips: ProcessFlip[]; total: number } {
   const { settings } = useSettings()
   return useMemo(() => {
     if (!market) return { flips: [], total: 0 }
-    const all = rankMethod(market, method, sortBy, settings, query)
+    const all = rankMethod(market, method, sortBy, settings, query, level)
     return { flips: all.slice(0, MAX_ROWS), total: all.length }
-  }, [market, method, sortBy, query, settings])
+  }, [market, method, sortBy, query, settings, level])
 }
