@@ -5,24 +5,32 @@ export function wikiIconUrl (icon: string | null): string | null {
   return icon ? WIKI_IMAGES + encodeURIComponent(icon.replace(/ /g, '_')) : null
 }
 
-// 1,234,567
+// 1,234,567 (never "-0")
 export function gpFull (n: number): string {
-  return Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '–'
+  return Number.isFinite(n) ? (Math.round(n) || 0).toLocaleString('en-US') : '–'
 }
 
-// 1.23B, 53.3M, 6.66M, 981K, 950
+// 1.23B, 53.3M, 6.66M, 981K, 12.3K, 1.05K, 950: three significant figures,
+// so 1,450 gp isn't shown as "1K".
 // "10.0" -> "10", "1.50" -> "1.5"
 const trim = (s: string) => (s.includes('.') ? s.replace(/\.?0+$/, '') : s)
+const UNITS: readonly [number, string][] = [[1e9, 'B'], [1e6, 'M'], [1e3, 'K']]
+
+function scaled (abs: number, unitIndex: number): string {
+  const [size, unit] = UNITS[unitIndex]
+  const value = abs / size
+  const text = value.toFixed(value < 10 ? 2 : value < 100 ? 1 : 0)
+  // 999,999 rounds to "1000K": say "1M" instead.
+  if (Number(text) >= 1000 && unitIndex > 0) return scaled(abs, unitIndex - 1)
+  return `${trim(text)}${unit}`
+}
 
 export function gpShort (n: number | null): string {
   if (n === null || !Number.isFinite(n)) return '–'
   const abs = Math.abs(n)
-  const sign = n < 0 ? '-' : ''
-  if (abs >= 1e9) return `${sign}${trim((abs / 1e9).toFixed(2))}B`
-  if (abs >= 1e7) return `${sign}${trim((abs / 1e6).toFixed(1))}M`
-  if (abs >= 1e6) return `${sign}${trim((abs / 1e6).toFixed(2))}M`
-  if (abs >= 1e3) return `${sign}${Math.round(abs / 1e3)}K`
-  return `${sign}${Math.round(abs)}`
+  const unitIndex = UNITS.findIndex(([size]) => abs >= size)
+  const body = unitIndex >= 0 ? scaled(abs, unitIndex) : String(Math.round(abs))
+  return `${n < 0 && body !== '0' ? '-' : ''}${body}`
 }
 
 export function signed (n: number | null): string {
