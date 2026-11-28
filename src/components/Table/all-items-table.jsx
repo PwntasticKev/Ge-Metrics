@@ -475,7 +475,7 @@ export function AllItemsTable ({
                         pointerEvents: 'none'
                     }}
                 >
-                    (-{new Intl.NumberFormat().format(row.tax ?? calculateGETax(row.high || 0))} tax)
+                    (-{new Intl.NumberFormat().format(row.tax ?? calculateGETax(row.high || 0, row.id))} tax)
                 </Text>
             </div>
         </td>

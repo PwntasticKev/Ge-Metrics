@@ -445,7 +445,7 @@ export default function RecipeCreationModal({ opened, onClose, onSuccess, items 
       sum + (ing.low * ing.quantity), 0
     )
     const sellPrice = outputItem.high || 0
-    const tax = calculateGETax(sellPrice)
+    const tax = calculateGETax(sellPrice, outputItem.itemId)
     const netProfit = sellPrice - totalCost - tax
 
     return {

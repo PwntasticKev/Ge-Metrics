@@ -277,7 +277,7 @@ export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraph
                                 pointerEvents: 'none'
                             }}
                         >
-                            (-{new Intl.NumberFormat().format(row.tax ?? calculateGETax(row.sellPrice || 0))} tax)
+                            (-{new Intl.NumberFormat().format(row.tax ?? calculateGETax(row.sellPrice || 0, row.id))} tax)
                         </Text>
                     </div>
                 </td>
