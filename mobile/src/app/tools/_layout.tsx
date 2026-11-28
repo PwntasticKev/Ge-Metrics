@@ -25,6 +25,7 @@ export default function ToolsLayout () {
       <Stack.Screen name="high-alchemy" options={{ title: 'High Alchemy' }} />
       <Stack.Screen name="market-watch" options={{ title: 'Market watch' }} />
       <Stack.Screen name="nightmare-zone" options={{ title: 'Nightmare Zone' }} />
+      <Stack.Screen name="how-it-works" options={{ title: 'How it works' }} />
       <Stack.Screen name="[method]" />
     </Stack>
   )

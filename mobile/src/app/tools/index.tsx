@@ -58,19 +58,23 @@ function FeaturedCard ({ href, title, blurb, icon, best, bestLabel = 'Best now' 
   )
 }
 
-function SettingsLink () {
+function LinkRow ({ href, title, meta }: { href: Href; title: string; meta: string }) {
   const { palette } = useTheme()
-  const { settings } = useSettings()
-  const cash = settings.budget ? `Cash stack ${gpShort(settings.budget)}` : 'No cash stack set'
   return (
-    <Pressable onPress={() => router.push('/tools/settings')} style={({ pressed }) => [styles.group, styles.row, { backgroundColor: palette.card, borderColor: palette.rule }, pressed && { opacity: 0.6 }]} accessibilityRole="button">
+    <Pressable onPress={() => router.push(href)} style={({ pressed }) => [styles.group, styles.row, { backgroundColor: palette.card, borderColor: palette.rule }, pressed && { opacity: 0.6 }]} accessibilityRole="button">
       <View style={{ flex: 1 }}>
-        <Text style={[styles.rowTitle, { color: palette.ink }]}>Settings</Text>
-        <Text style={[styles.rowMeta, { color: palette.muted }]}>{cash}, theme, orientation, filters</Text>
+        <Text style={[styles.rowTitle, { color: palette.ink }]}>{title}</Text>
+        <Text style={[styles.rowMeta, { color: palette.muted }]}>{meta}</Text>
       </View>
       <Text style={{ color: palette.muted, fontSize: 20 }}>›</Text>
     </Pressable>
   )
+}
+
+function SettingsLink () {
+  const { settings } = useSettings()
+  const cash = settings.budget ? `Cash stack ${gpShort(settings.budget)}` : 'No cash stack set'
+  return <LinkRow href="/tools/settings" title="Settings" meta={`${cash}, theme, orientation, filters`} />
 }
 
 function AlertsCard () {
@@ -184,6 +188,7 @@ export default function ToolsHub () {
         </View>
 
         <SettingsLink />
+        <LinkRow href="/tools/how-it-works" title="How it works" meta="Profit, GE tax, buy limits, stale and fluke prices" />
 
         <Text style={[styles.note, { color: palette.muted }]}>Everything here comes from the OSRS Wiki and only includes methods you can fully buy and sell on the Grand Exchange, so profits are live. GP/hour is capped by buy limits.</Text>
       </ScrollView>
