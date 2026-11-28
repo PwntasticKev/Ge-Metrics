@@ -162,7 +162,7 @@ export const itemRecipes = [
   },
   {
     name: 'Pirate hat & patch',
-    itemSet: 8928,
+    itemSet: 12412,
     itemsToCreateSet: [12355, 1025],
     conversionCost: 500
   },
@@ -201,7 +201,7 @@ export const itemRecipes = [
   {
     name: 'Sunfire',
     itemSet: 29424,
-    itemsToCreateSet: [28933, 28936, 28939, 28939]
+    itemsToCreateSet: [28933, 28936, 28939]
   },
   {
     name: 'Torva Set',

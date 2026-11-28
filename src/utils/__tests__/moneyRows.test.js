@@ -59,6 +59,20 @@ describe('Combination rows', () => {
     expect(row.chartPrice).toBe(10_300)
   })
 
+  it('carry what each part sells for when you already hold a combine set', () => {
+    const recipe = { id: 'ge:1', kind: 'ge-set', setId: 1, parts: [{ id: 2, qty: 1 }, { id: 3, qty: 1 }], conversionCost: 0, reversible: true }
+    const items = [
+      item(1, 'Set', 15_000, 20_000),
+      item(2, 'Top', 4_000, 4_950),
+      item(3, 'Legs', 4_000, 4_950)
+    ]
+    const [row] = buildCombinationRows([recipe], items, { nowSec: NOW })
+    expect(row.direction).toBe('combine')
+    expect(row.holding.parts.map(p => [p.id, p.price, p.net])).toEqual([[2, 4_950, 4_851], [3, 4_950, 4_851]])
+    expect(row.holding.parts[0].img).toBe('https://oldschool.runescape.wiki/images/Top.png')
+    expect(row.holding.best).toBe('set')
+  })
+
   it('charts a split-only set at its own low price, not the parts revenue', () => {
     const recipe = { id: 'ge:1', kind: 'ge-set', setId: 1, parts: [{ id: 2, qty: 1 }, { id: 3, qty: 1 }], conversionCost: 0, reversible: true }
     const items = [

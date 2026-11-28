@@ -127,7 +127,7 @@ function RecipeRow({ recipe, onEdit, onDelete, isDeleting, allItems, items, onTo
     const outputItem = allItems[recipe.outputItemId]
     const sellPrice = outputItem?.high || 0
     
-    const tax = calculateGETax(sellPrice)
+    const tax = calculateGETax(sellPrice, recipe.outputItemId)
     const netProfit = sellPrice - totalCost - tax
     
     return {
@@ -310,7 +310,7 @@ export default function RecipesTable({ recipes, items, onEdit, onDelete, isDelet
     const sellPrice = outputItem?.high || 0
     
     // Calculate profit after GE tax
-    const tax = calculateGETax(sellPrice)
+    const tax = calculateGETax(sellPrice, recipe.outputItemId)
     const netProfit = sellPrice - totalCost - tax
     
     return {

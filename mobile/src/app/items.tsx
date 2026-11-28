@@ -5,9 +5,10 @@ import { useMarket } from '../api/useMarket'
 import { FlipListScreen } from '../components/FlipListScreen'
 import { ItemFlipRow } from '../components/ItemFlipRow'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { Tabs } from '../components/Tabs'
+import { Tabs, Toggles } from '../components/Tabs'
 import { useRankedItems } from '../lib/ranking'
 import { gpShort } from '../lib/format'
+import { ITEM_TAGS, TAG_FILTER_LABELS, toggleTag, type ItemTag } from '../lib/itemTags'
 import { useSettings } from '../state/settings'
 import { useTheme } from '../theme/ThemeProvider'
 
@@ -17,10 +18,12 @@ const SORTS = [
   { value: 'roi', label: 'ROI' }
 ] as const
 
-function headerMeta (total: number, query: string, budget: number | null): string {
+const TAG_OPTIONS = ITEM_TAGS.map(tag => ({ value: tag, label: TAG_FILTER_LABELS[tag] }))
+
+function headerMeta (total: number, query: string, budget: number | null, tagged: boolean): string {
   const count = total.toLocaleString('en-US')
   if (query.trim()) return `${count} ${total === 1 ? 'match' : 'matches'}`
-  return `${count} profitable${budget ? ` with ${gpShort(budget)}` : ''}`
+  return `${count} profitable${tagged ? ' tagged' : ''}${budget ? ` with ${gpShort(budget)}` : ''}`
 }
 
 export default function ItemsScreen () {
@@ -30,7 +33,9 @@ export default function ItemsScreen () {
   const [sortBy, setSortBy] = useState<SortMetric>('potential')
   const [query, setQuery] = useState('')
   const [openId, setOpenId] = useState<number | null>(null)
-  const { flips, total } = useRankedItems(market.market, sortBy, query)
+  const [tags, setTags] = useState<readonly ItemTag[]>([])
+  const { flips, total, tagsOf } = useRankedItems(market.market, sortBy, query, tags)
+  const onTag = useCallback((tag: ItemTag) => setTags(prev => toggleTag(prev, tag)), [])
   const onToggle = useCallback((id: number) => setOpenId(prev => (prev === id ? null : id)), [])
 
   return (
@@ -39,17 +44,18 @@ export default function ItemsScreen () {
       header={
         <ScreenHeader
           title="Items"
-          meta={market.market ? headerMeta(total, query, settings.budget) : undefined}
+          meta={market.market ? headerMeta(total, query, settings.budget, tags.length > 0) : undefined}
           search={{ value: query, onChange: setQuery, placeholder: 'Search items' }}
         >
           <Tabs options={SORTS} value={sortBy} onChange={setSortBy} />
+          <Toggles options={TAG_OPTIONS} value={tags} onToggle={onTag} />
         </ScreenHeader>
       }
       data={flips}
       keyOf={f => String(f.id)}
-      extraData={openId}
-      renderRow={f => <ItemFlipRow flip={f} expanded={openId === f.id} onToggle={onToggle} />}
-      empty={{ title: query ? 'No matching items' : 'No profitable items right now', body: query ? 'Try a shorter search.' : 'Pull down to refresh.' }}
+      extraData={`${openId}:${tags.join(',')}`}
+      renderRow={f => <ItemFlipRow flip={f} tags={tagsOf(f.id)} expanded={openId === f.id} onToggle={onToggle} />}
+      empty={{ title: query ? 'No matching items' : tags.length ? 'No tagged items right now' : 'No profitable items right now', body: query ? 'Try a shorter search.' : tags.length ? 'Turn a tag filter off to see more.' : 'Pull down to refresh.' }}
       footer={total > flips.length
         ? <Text style={[styles.more, { color: palette.muted }]}>Showing the top {flips.length} of {total.toLocaleString('en-US')}. Search to find the rest.</Text>
         : null}

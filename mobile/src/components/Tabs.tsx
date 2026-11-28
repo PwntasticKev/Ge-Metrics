@@ -70,6 +70,32 @@ export function Pills<T extends string> ({ options, value, onChange }: { options
   )
 }
 
+// On/off pill filters that can be combined, e.g. "Tax-free only".
+export function Toggles<T extends string> ({ options, value, onToggle }: { options: readonly TabOption<T>[]; value: readonly T[]; onToggle: (v: T) => void }) {
+  const { palette } = useTheme()
+  return (
+    <View style={pillStyles.row}>
+      {options.map(option => {
+        const on = value.includes(option.value)
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => {
+              Haptics.selectionAsync()
+              onToggle(option.value)
+            }}
+            style={[pillStyles.pill, { backgroundColor: on ? palette.ink : palette.well }]}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: on }}
+          >
+            <Text style={{ fontSize: 13, fontWeight: '600', color: on ? palette.bg : palette.muted }}>{option.label}</Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
 const pillStyles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.sm },
   pill: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99 }

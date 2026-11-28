@@ -190,7 +190,7 @@ export default function RecipeEditModal({ opened, onClose, recipe, onSuccess, it
     )
     const sellPrice = outputItem?.high || 0
     
-    const tax = calculateGETax(sellPrice)
+    const tax = calculateGETax(sellPrice, recipe.outputItemId)
     const netProfit = sellPrice - totalCost - tax
 
     return {

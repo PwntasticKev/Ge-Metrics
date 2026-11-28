@@ -184,7 +184,7 @@ export function GlobalRecipesTable({ data, items, setGraphInfo, onEdit }) {
     const sellPrice = outputItem?.high || 0
     
     // Calculate profit after GE tax
-    const tax = calculateGETax(sellPrice)
+    const tax = calculateGETax(sellPrice, recipe.outputItemId)
     const grossProfit = sellPrice - totalCost
     const netProfit = grossProfit - tax
     
@@ -313,7 +313,7 @@ export function GlobalRecipesTable({ data, items, setGraphInfo, onEdit }) {
                   pointerEvents: 'none'
                 }}
               >
-                (-{new Intl.NumberFormat().format(calculateGETax(allItems?.[recipe.outputItemId]?.high || 0))} tax)
+                (-{new Intl.NumberFormat().format(calculateGETax(allItems?.[recipe.outputItemId]?.high || 0, recipe.outputItemId))} tax)
               </Text>
             </div>
           </td>

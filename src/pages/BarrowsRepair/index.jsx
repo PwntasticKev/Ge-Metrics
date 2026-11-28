@@ -34,73 +34,8 @@ export default function BarrowsRepair () {
     if (priceStatus === 'success' && items.length > 0) {
       setLastFetchTime(new Date())
       
-      // Find all barrows items by name pattern
-      // Repaired items: names without numbers (e.g., "Dharok's platebody")
-      // Broken items: names ending with " 0" (e.g., "Dharok's platebody 0")
-      
-      // First, find all barrows items that end with " 0" (degraded)
-      const degradedItems = items.filter(item => {
-        const name = item.name.toLowerCase()
-        // Match barrows items ending with " 0" or " 0)" for degradation
-        return name.includes("'") && name.match(/\s0\)?$/)
-      })
-      
-      console.log(`[BarrowsRepair] Found ${degradedItems.length} degraded barrows items`)
-      
-      // Match degraded items to their repaired versions
-      const validRecipes = []
-      
-      degradedItems.forEach(degradedItem => {
-        // Remove " 0" or " 0)" from the end to get the repaired item name
-        const repairedName = degradedItem.name.replace(/\s0\)?$/, '').trim()
-        
-        // Find the repaired version (same name without the "0")
-        const repairedItem = items.find(item => 
-          item.name.toLowerCase() === repairedName.toLowerCase() &&
-          item.id !== degradedItem.id // Make sure it's not the same item
-        )
-        
-        if (repairedItem) {
-          // Determine repair cost based on item type
-          let repairCost = 0
-          const itemName = repairedItem.name.toLowerCase()
-          
-          if (itemName.includes('helm') || itemName.includes('coif')) {
-            repairCost = 60000 // Helmets
-          } else if (itemName.includes('body') || itemName.includes('top') || itemName.includes('brassard')) {
-            repairCost = 90000 // Bodies
-          } else if (itemName.includes('legs') || itemName.includes('skirt')) {
-            repairCost = 80000 // Legs
-          } else if (itemName.includes('weapon') || itemName.includes('staff') || itemName.includes('axe') || 
-                     itemName.includes('spear') || itemName.includes('crossbow') || itemName.includes('hammers') || 
-                     itemName.includes('flail')) {
-            repairCost = 100000 // Weapons
-          }
-          
-          if (repairCost > 0) {
-            validRecipes.push({
-              itemSet: repairedItem.id,
-              itemsToCreateSet: [degradedItem.id],
-              conversionCost: repairCost
-            })
-          }
-        }
-      })
-      
-      console.log(`[BarrowsRepair] Created ${validRecipes.length} repair recipes from degraded items`)
-      
-      // Also include recipes from the static list if items are found by ID (fallback)
-      barrowsRepairRecipes.forEach(recipe => {
-        const repairedItem = items.find(item => item.id === recipe.itemSet)
-        const brokenItem = items.find(item => item.id === recipe.itemsToCreateSet[0])
-        
-        // Only add if not already in validRecipes
-        if (repairedItem && !validRecipes.some(r => r.itemSet === recipe.itemSet)) {
-          validRecipes.push(recipe)
-        }
-      })
-      
-      console.log(`[BarrowsRepair] Total valid recipes: ${validRecipes.length}`)
+      // Each repaired piece pairs with its fully degraded ("0") version by item id.
+      const validRecipes = barrowsRepairRecipes
       
       const processedRepairs = validRecipes
         .map(recipe => getItemSetProfit(recipe, items))

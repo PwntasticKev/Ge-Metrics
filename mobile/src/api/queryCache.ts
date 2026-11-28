@@ -7,7 +7,7 @@ import { QueryClient, type Query } from '@tanstack/react-query'
 export const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000
 // Bump when a cached response shape changes so old caches are dropped.
 export const CACHE_BUSTER = 'v1'
-const PERSISTED_KEYS = new Set(['mapping', 'latest', 'volumes', 'averages'])
+const PERSISTED_KEYS = new Set(['mapping', 'latest', 'averages'])
 
 export function createQueryClient (): QueryClient {
   return new QueryClient({

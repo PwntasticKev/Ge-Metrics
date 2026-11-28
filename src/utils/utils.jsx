@@ -43,7 +43,8 @@ export const formatPercentage = (value) => {
 export const calculateGETax = (price, itemId) => {
   const value = Number(price)
   if (price === null || price === undefined || !Number.isFinite(value)) return 0
-  return geTax(value, itemId)
+  // Ids from routes and recipe JSON can be strings; the exempt set holds numbers.
+  return geTax(value, itemId === null || itemId === undefined ? itemId : Number(itemId))
 }
 
 export const allItems = (mapItems, pricesById, volumesById = {}) => {
@@ -54,7 +55,7 @@ export const allItems = (mapItems, pricesById, volumesById = {}) => {
     const highPrice = safeParseFloat(priceById.high, 0)
     const lowPrice = safeParseFloat(priceById.low, 0)
 
-    const tax = calculateGETax(highPrice)
+    const tax = calculateGETax(highPrice, item.id)
     const profit = (highPrice && lowPrice)
       ? new Intl.NumberFormat().format(
         Math.floor(highPrice - lowPrice - tax)
@@ -114,7 +115,8 @@ export const getItemSetProfit = (
     itemsToCreateSet,
     conversionCost = 0,
     qty = { id: null, qty: 0 },
-    itemQuantities = {} // Object mapping itemId to quantity
+    itemQuantities = {}, // Object mapping itemId to quantity
+    labelAsSet = true // false keeps the output's own name (e.g. a sapling made from seed + pot)
   },
   allItems
 ) => {
@@ -138,13 +140,13 @@ export const getItemSetProfit = (
 
   const originalItem = allItems.find(item => item.id === itemSet)
   //
-  const itemAsSet = getModifiedItem(originalItem, totalPrice, itemsToCreateSet, allItems, itemQuantities)
+  const itemAsSet = getModifiedItem(originalItem, totalPrice, itemsToCreateSet, allItems, itemQuantities, labelAsSet)
   //
 
   return itemAsSet
 }
 
-export const getModifiedItem = (item, totalPrice, itemsToCreateSet, allItems, itemQuantities = {}) => {
+export const getModifiedItem = (item, totalPrice, itemsToCreateSet, allItems, itemQuantities = {}, labelAsSet = true) => {
   const highPrice = safeParseFloat(item?.high, 0)
   const formatter = new Intl.NumberFormat()
   const convertedItems = itemsToCreateSet.map(itemId => {
@@ -160,7 +162,7 @@ export const getModifiedItem = (item, totalPrice, itemsToCreateSet, allItems, it
   }).filter(Boolean)
 
   if (item && highPrice > 0) {
-    const setName = itemsToCreateSet.length > 1 ? `${item.name} (set)` : item.name
+    const setName = labelAsSet && itemsToCreateSet.length > 1 ? `${item.name} (set)` : item.name
 
     const tax = calculateGETax(highPrice, item.id)
     return {

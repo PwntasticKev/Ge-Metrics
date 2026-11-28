@@ -69,6 +69,26 @@ declare module '@ge/engine' {
     readonly total: number
   }
 
+  export interface HoldingPart {
+    readonly id: number
+    readonly name: string
+    readonly icon: string | null
+    readonly qty: number
+    readonly price: number
+    readonly tax: number
+    readonly net: number
+  }
+
+  /** Already holding the set: sell it whole or split it and sell the parts. */
+  export interface SetHolding {
+    readonly parts: readonly HoldingPart[]
+    readonly partsNet: number
+    readonly setPrice: number | null
+    readonly setNet: number | null
+    readonly best: 'set' | 'parts'
+    readonly gain: number | null
+  }
+
   export interface SetFlip {
     readonly id: string
     readonly kind: 'ge-set' | 'combine'
@@ -90,6 +110,7 @@ declare module '@ge/engine' {
     readonly ageSec: number | null
     readonly stale: boolean
     readonly suspicious: boolean
+    readonly holding: SetHolding | null
   }
 
   export interface Recipe {
@@ -177,9 +198,26 @@ declare module '@ge/engine' {
     recipes: ProcessRecipe[]
   }
   export const processingMethods: ProcessingMethod[]
+  export const FILLED_PLANT_POT_ID: number
+  export const MAX_SMITHING_LEVEL: number
+  export const BARROWS_REPAIR_COST: Readonly<Record<'helm' | 'body' | 'legs' | 'weapon', number>>
+  /** NPC repair fee, or the POH armour stand fee (× (1 − level / 200)) when a Smithing level is given. */
+  export function barrowsRepairCost (slot: string, smithingLevel?: number | null): number | null
+  export function saplingRecipes (): ProcessRecipe[]
+  export function barrowsRepairRecipes (options?: { smithingLevel?: number | null }): ProcessRecipe[]
+  export interface HerbBoxHerb { readonly id: number; readonly name: string; readonly weight: number }
+  export const HERB_BOX: { readonly points: number; readonly perDay: number; readonly rolls: number; readonly source: string; readonly herbs: readonly HerbBoxHerb[] }
+  export interface HerbBoxValue {
+    /** Expected coins from one box, after GE tax. */
+    readonly value: number
+    readonly herbs: readonly { id: number; name: string; icon: string | null; net: number; expectedQty: number; value: number }[]
+  }
+  export function herbBoxValue (market: Market): HerbBoxValue | null
   export function withBudget<T extends { profit: number; potential: number | null }> (flips: T[], budget: number | null, sortBy?: string): T[]
 
   export function geTax (sellPrice: number, itemId?: number): number
+  /** Items on the wiki's GE tax exemption list. */
+  export const GE_TAX_EXEMPT_IDS: ReadonlySet<number>
   export function createMarketFromWiki (
     data: { mapping: WikiMappingEntry[]; latest: Record<string, WikiPrice>; volumes?: Record<string, number> },
     options?: { nowSec?: number }
@@ -189,6 +227,7 @@ declare module '@ge/engine' {
   // Picks combine or split by `pickBy` after buy-limit, volume and budget caps.
   export function computeSetFlip (recipe: Recipe, market: Market, options?: { staleAfterSec?: number; pickBy?: SortMetric; budget?: number | null; minProfit?: number; includeSuspicious?: boolean }): SetFlip | null
   export function computeSetFlipOptions (recipe: Recipe, market: Market, options?: { staleAfterSec?: number }): SetFlip[] | null
+  export function setHolding (recipe: Recipe, market: Market): SetHolding | null
   export function rankSetFlips (recipes: readonly Recipe[], market: Market, options?: RankOptions & { budget?: number | null }): SetFlip[]
   export function buildRecipes (legacyRecipes?: LegacyRecipe[]): Recipe[]
   export const craftedRecipes: LegacyRecipe[]
@@ -199,6 +238,17 @@ declare module '@ge/engine' {
     avgLowPrice: number | null
     lowPriceVolume: number
   }
+
+  export interface WikiAveragesBody {
+    timestamp: number | null
+    data: Record<string, WikiAverage>
+  }
+  export const DAY_SEC: number
+  export function lastCompleteDayStart (nowSec: number): number
+  /** Newest non-empty /24h window: the default one or a recent dated day. */
+  export function fetchFreshestDay (fetchDay: (timestamp: number | null) => Promise<WikiAveragesBody>, nowSec: number): Promise<WikiAveragesBody>
+  /** Items traded per day: highPriceVolume + lowPriceVolume. */
+  export function dailyVolumesFrom (averages?: Record<string, WikiAverage>): Record<string, number>
 
   export interface PickOptions {
     h1?: Record<string, WikiAverage>

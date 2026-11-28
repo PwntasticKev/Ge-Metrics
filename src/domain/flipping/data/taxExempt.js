@@ -11,6 +11,10 @@ export default [
   28824, // Civitas illa fortis teleport
   2140, // Cooked chicken
   2142, // Cooked meat
+  3014, // Energy potion(1)
+  3012, // Energy potion(2)
+  3010, // Energy potion(3)
+  3008, // Energy potion(4)
   8009, // Falador teleport (tablet)
   3853, // Games necklace(8)
   5325, // Gardening trowel

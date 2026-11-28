@@ -106,7 +106,7 @@ export default function HeaderNav ({ opened, setOpened, user, onLogout }) {
       const highPrice = priceData?.high ? Number(priceData.high) : 0
       const lowPrice = priceData?.low ? Number(priceData.low) : 0
       // Calculate profit: high - tax - low
-      const tax = calculateGETax(highPrice)
+      const tax = calculateGETax(highPrice, item.id)
       const profit = highPrice && lowPrice ? Math.floor(highPrice - lowPrice - tax) : 0
       return {
         ...item,
@@ -352,7 +352,7 @@ export default function HeaderNav ({ opened, setOpened, user, onLogout }) {
                                       pointerEvents: 'none'
                                     }}
                                   >
-                                    (-{new Intl.NumberFormat().format(calculateGETax(item.high || 0))} tax)
+                                    (-{new Intl.NumberFormat().format(calculateGETax(item.high || 0, item.id))} tax)
                                   </Text>
                                 </div>
                                 {item.profit !== undefined && (

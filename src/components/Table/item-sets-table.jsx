@@ -28,6 +28,7 @@ import {
   IconHeart
 } from '@tabler/icons-react'
 import MiniChart from '../charts/MiniChart.jsx'
+import HoldingParts from './HoldingParts.jsx'
 import { Link, useLocation } from 'react-router-dom'
 import { useMediaQuery } from '@mantine/hooks'
 import { calculateGETax } from '../../utils/utils.jsx'
@@ -227,6 +228,7 @@ export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraph
                     {row.stale && <Badge size="xs" color="orange" variant="light" ml="xs">Stale price</Badge>}
                     {row.suspicious && <Badge size="xs" color="red" variant="light" ml="xs">Fluke?</Badge>}
                     {row.how && <Text size="xs" color="dimmed">{row.how}</Text>}
+                    {row.direction === 'combine' && <HoldingParts holding={row.holding} />}
                     </div>
                 </td>
                 <td colSpan={2} style={{ verticalAlign: 'middle' }}>
@@ -277,7 +279,7 @@ export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraph
                                 pointerEvents: 'none'
                             }}
                         >
-                            (-{new Intl.NumberFormat().format(row.tax ?? calculateGETax(row.sellPrice || 0))} tax)
+                            (-{new Intl.NumberFormat().format(row.tax ?? calculateGETax(row.sellPrice || 0, row.id))} tax)
                         </Text>
                     </div>
                 </td>
