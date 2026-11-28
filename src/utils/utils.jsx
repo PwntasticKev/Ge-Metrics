@@ -115,7 +115,8 @@ export const getItemSetProfit = (
     itemsToCreateSet,
     conversionCost = 0,
     qty = { id: null, qty: 0 },
-    itemQuantities = {} // Object mapping itemId to quantity
+    itemQuantities = {}, // Object mapping itemId to quantity
+    labelAsSet = true // false keeps the output's own name (e.g. a sapling made from seed + pot)
   },
   allItems
 ) => {
@@ -139,13 +140,13 @@ export const getItemSetProfit = (
 
   const originalItem = allItems.find(item => item.id === itemSet)
   //
-  const itemAsSet = getModifiedItem(originalItem, totalPrice, itemsToCreateSet, allItems, itemQuantities)
+  const itemAsSet = getModifiedItem(originalItem, totalPrice, itemsToCreateSet, allItems, itemQuantities, labelAsSet)
   //
 
   return itemAsSet
 }
 
-export const getModifiedItem = (item, totalPrice, itemsToCreateSet, allItems, itemQuantities = {}) => {
+export const getModifiedItem = (item, totalPrice, itemsToCreateSet, allItems, itemQuantities = {}, labelAsSet = true) => {
   const highPrice = safeParseFloat(item?.high, 0)
   const formatter = new Intl.NumberFormat()
   const convertedItems = itemsToCreateSet.map(itemId => {
@@ -161,7 +162,7 @@ export const getModifiedItem = (item, totalPrice, itemsToCreateSet, allItems, it
   }).filter(Boolean)
 
   if (item && highPrice > 0) {
-    const setName = itemsToCreateSet.length > 1 ? `${item.name} (set)` : item.name
+    const setName = labelAsSet && itemsToCreateSet.length > 1 ? `${item.name} (set)` : item.name
 
     const tax = calculateGETax(highPrice, item.id)
     return {
