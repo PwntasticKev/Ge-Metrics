@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { decantingRecipes, moneyMakingRecipes, potionRecipes, processingMethods, rankProcessFlips, withBudget, type Market, type ProcessFlip, type ProcessRecipe } from '@ge/engine'
+import { decantingRecipes, herbCleaningRecipes, moneyMakingRecipes, potionRecipes, processingMethods, rankProcessFlips, unfinishedPotionRecipes, withBudget, type MarketItem, type Market, type ProcessFlip, type ProcessRecipe } from '@ge/engine'
 import { useSettings, type Settings } from '../state/settings'
 
 export type ProcessSort = 'perHour' | 'potential' | 'profit' | 'roi'
@@ -30,8 +30,16 @@ const MONEY_MAKERS: MethodDef = {
   recipes: () => moneyMakingRecipes
 }
 
-// Decanting recipes depend only on item names, so build them once per market.
-let decantCache: { market: Market; recipes: ProcessRecipe[] } | null = null
+// Derived recipes (decanting, herbs) depend only on item names, so build them
+// once per market.
+function perMarket (build: (items: readonly MarketItem[]) => ProcessRecipe[]): (market: Market) => ProcessRecipe[] {
+  let last: { market: Market; recipes: ProcessRecipe[] } | null = null
+  return market => {
+    if (last?.market !== market) last = { market, recipes: build(market.all()) }
+    return last.recipes
+  }
+}
+
 const DECANTING: MethodDef = {
   key: 'decanting',
   group: 'live',
@@ -43,10 +51,7 @@ const DECANTING: MethodDef = {
     { value: 'roi', label: 'ROI' }
   ],
   defaultSort: 'potential',
-  recipes: market => {
-    if (decantCache?.market !== market) decantCache = { market, recipes: decantingRecipes(market.all()) }
-    return decantCache.recipes
-  }
+  recipes: perMarket(decantingRecipes)
 }
 
 // Finished potions from the wiki's Herblore recipes, ~2,500 an hour.
@@ -76,6 +81,37 @@ const PER_4H_SORTS = [
   { value: 'roi', label: 'ROI' }
 ] as const
 
+// Same Herblore methods as the website's Recipes page (methodCatalog.js).
+const UNFINISHED_POTIONS: MethodDef = {
+  key: 'unfinished-potions',
+  group: 'live',
+  title: 'Unfinished potions',
+  blurb: 'Clean herb + vial of water into an unfinished potion.',
+  sorts: PER_4H_SORTS,
+  defaultSort: 'potential',
+  recipes: perMarket(unfinishedPotionRecipes)
+}
+
+const HERB_CLEANING: MethodDef = {
+  key: 'herb-cleaning',
+  group: 'live',
+  title: 'Herb cleaning',
+  blurb: 'Clean grimy herbs and sell the clean ones.',
+  sorts: PER_4H_SORTS,
+  defaultSort: 'potential',
+  recipes: perMarket(herbCleaningRecipes)
+}
+
+/** Herblore methods listed together in the Tools hub. */
+export const HERBLORE_METHODS: readonly MethodDef[] = [POTIONS, UNFINISHED_POTIONS, HERB_CLEANING]
+
+// Recipes generated from the item list; their ids carry a prefix.
+const DERIVED_BY_PREFIX: readonly [string, MethodDef][] = [
+  ['decant:', DECANTING],
+  ['unf:', UNFINISHED_POTIONS],
+  ['clean:', HERB_CLEANING]
+]
+
 // Curated wiki processing methods (sawmill, spells, tanning, ...). Actions per
 // hour come from the wiki where it states them.
 const PROCESSING_RECIPES: ProcessRecipe[][] = processingMethods.map(m =>
@@ -95,7 +131,7 @@ const PROCESSING: MethodDef[] = processingMethods.map((m, i) => ({
 }))
 
 export const METHODS: Record<string, MethodDef> = Object.fromEntries(
-  [MONEY_MAKERS, POTIONS, DECANTING, ...PROCESSING].map(m => [m.key, m])
+  [MONEY_MAKERS, POTIONS, DECANTING, UNFINISHED_POTIONS, HERB_CLEANING, ...PROCESSING].map(m => [m.key, m])
 )
 export const PROCESSING_METHODS = PROCESSING
 
@@ -104,10 +140,13 @@ const recipeById = new Map<string, ProcessRecipe>(
 )
 export const recipeMeta = (id: string): ProcessRecipe | undefined => recipeById.get(id)
 
-// Finds any processing recipe by id, including decanting recipes that are
-// generated from the current item list.
+// Finds any processing recipe by id, including decanting and herb recipes
+// that are generated from the current item list.
 export function findProcessRecipe (id: string, market: Market): ProcessRecipe | undefined {
-  return recipeById.get(id) ?? (id.startsWith('decant:') ? DECANTING.recipes(market).find(r => r.id === id) : undefined)
+  const fixed = recipeById.get(id)
+  if (fixed) return fixed
+  const derived = DERIVED_BY_PREFIX.find(([prefix]) => id.startsWith(prefix))?.[1]
+  return derived?.recipes(market).find(r => r.id === id)
 }
 
 const MAX_ROWS = 200

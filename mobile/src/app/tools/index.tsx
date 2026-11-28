@@ -9,7 +9,7 @@ import { useSlotsSummary } from '../../components/slots/useSlotAdvice'
 import { useGameUpdates } from '../../api/gameUpdates'
 import { gpShort, signed, utcDay } from '../../lib/format'
 import { PRICE_MOVING_KINDS } from '../../lib/gameUpdates'
-import { METHODS, PROCESSING_METHODS, rankMethod, type MethodDef } from '../../lib/methods'
+import { HERBLORE_METHODS, METHODS, PROCESSING_METHODS, rankMethod, type MethodDef } from '../../lib/methods'
 import { agoText, enabledCount } from '../../lib/alertState'
 import { useNow } from '../../lib/useNow'
 import { useAlerts } from '../../state/alerts'
@@ -135,6 +135,7 @@ export default function ToolsHub () {
   }, [updates.data])
 
   const featured = useMemo(() => FEATURED.map(f => ({ ...f, method: METHODS[f.key], best: bestFor(METHODS[f.key], market, settings) })), [market, settings])
+  const herblore = useMemo(() => HERBLORE_METHODS.map(method => ({ method, best: bestFor(method, market, settings) })), [market, settings])
   const processing = useMemo(
     () => PROCESSING_METHODS
       .map(method => ({ method, best: bestFor(method, market, settings) }))
@@ -169,6 +170,11 @@ export default function ToolsHub () {
           <FeaturedCard key={f.key} href={`/tools/${f.key}`} title={f.method.title} blurb={f.method.blurb} icon={f.icon} best={f.best} />
         ))}
         <FeaturedCard href="/tools/high-alchemy" title="High Alchemy" blurb="Buy at the GE, cast High Level Alchemy, keep the coins. Nature rune included." icon="Nature rune.png" best={null} />
+
+        <Text style={[styles.section, { color: palette.muted }]}>Herblore</Text>
+        <View style={[styles.group, { backgroundColor: palette.card, borderColor: palette.rule }]}>
+          {herblore.map((h, i) => <MethodRow key={h.method.key} method={h.method} best={h.best} last={i === herblore.length - 1} />)}
+        </View>
 
         <Text style={[styles.section, { color: palette.muted }]}>Processing</Text>
         <View style={[styles.group, { backgroundColor: palette.card, borderColor: palette.rule }]}>
