@@ -149,6 +149,7 @@ export default function ToolsHub () {
       <ScrollView ref={scrollRef} contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.list}>
         <Text style={[styles.section, styles.firstSection, { color: palette.muted }]}>Market</Text>
         <FeaturedCard href="/tools/scanner" title="Market scanner" blurb="Margins that just opened, steady 7-day trends, dips below the 30-day mean, and whether the market is up or down today." icon="Market stall.png" best={null} />
+        <FeaturedCard href="/tools/market-watch" title="Market watch" blurb="Eight category indexes, from food and runes to raid uniques and bot-farmed resources, with each item's 24h move." icon="Shark.png" best={null} />
         <FeaturedCard href="/tools/coming-up" title="Coming up" blurb="Items named in dev blogs, polls and next-week news, before they ship. Buy early; see what already moved." icon="Spyglass.png" best={null} />
         <FeaturedCard href="/tools/pumps" title="Pumps & dumps" blurb="Sharp price moves on few trades. They often snap back, so don't buy into them." icon="Grand Exchange icon.png" best={null} />
         <FeaturedCard

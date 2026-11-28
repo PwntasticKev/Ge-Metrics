@@ -23,6 +23,7 @@ export default function ToolsLayout () {
       <Stack.Screen name="slots" options={{ title: 'My GE slots' }} />
       <Stack.Screen name="mini-window" options={{ title: 'Mini window' }} />
       <Stack.Screen name="high-alchemy" options={{ title: 'High Alchemy' }} />
+      <Stack.Screen name="market-watch" options={{ title: 'Market watch' }} />
       <Stack.Screen name="[method]" />
     </Stack>
   )
