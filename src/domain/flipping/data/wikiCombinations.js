@@ -2536,34 +2536,6 @@ export default [
     "source": "https://oldschool.runescape.wiki/w/Spottier_cape"
   },
   {
-    "name": "Squid beak",
-    "setId": 31572,
-    "parts": [
-      {
-        "id": 31553,
-        "qty": 1
-      }
-    ],
-    "conversionCost": 0,
-    "via": null,
-    "skills": "Cooking 1",
-    "source": "https://oldschool.runescape.wiki/w/Squid_beak"
-  },
-  {
-    "name": "Squid beak",
-    "setId": 31572,
-    "parts": [
-      {
-        "id": 31561,
-        "qty": 1
-      }
-    ],
-    "conversionCost": 0,
-    "via": null,
-    "skills": "Cooking 1",
-    "source": "https://oldschool.runescape.wiki/w/Squid_beak"
-  },
-  {
     "name": "Staff of Light",
     "setId": 22296,
     "parts": [

@@ -7,7 +7,8 @@ import { PRICE_CACHE_KEY_PREFIX, pricesCache } from '../../services/local/prices
 vi.mock('../../api/rs-wiki-api', () => ({
   getPricingData: vi.fn(),
   getMappingData: vi.fn(),
-  getVolumeData: vi.fn()
+  getVolumeData: vi.fn(),
+  getDayPriceData: vi.fn(async () => ({}))
 }))
 
 vi.mock('../../hooks/useTrashScoring.js', () => {

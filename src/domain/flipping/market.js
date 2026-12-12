@@ -30,6 +30,9 @@ function toMarketItem (item) {
     low: positive(Number(item.low)),
     highTime: positive(Number(item.highTime)),
     lowTime: positive(Number(item.lowTime)),
+    // Average prices over the last full day, when the caller has them.
+    avgHigh: positive(Number(item.avgHigh)),
+    avgLow: positive(Number(item.avgLow)),
     dailyVolume: volumeOf(item.dailyVolume ?? item.volume)
   })
 }

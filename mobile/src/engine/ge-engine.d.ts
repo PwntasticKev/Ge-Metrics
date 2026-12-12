@@ -14,6 +14,8 @@ declare module '@ge/engine' {
     readonly highTime: number | null
     readonly lowTime: number | null
     readonly dailyVolume: number | null
+    readonly avgHigh?: number | null
+    readonly avgLow?: number | null
   }
 
   export interface Market {
@@ -104,6 +106,10 @@ declare module '@ge/engine' {
     readonly revenue: number
     readonly tax: number
     readonly profit: number
+    // Profit at the last full day's average prices; null when unknown.
+    readonly typicalProfit: number | null
+    // The lower of profit and typicalProfit; potential is based on it.
+    readonly safeProfit: number
     readonly roi: number
     readonly maxSets: number | null
     readonly potential: number | null

@@ -76,7 +76,9 @@ describe('pricesCache', () => {
     cache.write('latest', LATEST)
     expect(cache.readSnapshot()).toBeNull()
     cache.write('volumes', VOLUMES)
-    expect(cache.readSnapshot()).toEqual({ mapping: MAPPING, latest: LATEST, volumes: VOLUMES, savedAt: now() })
+    expect(cache.readSnapshot()).toEqual({ mapping: MAPPING, latest: LATEST, volumes: VOLUMES, dayPrices: {}, savedAt: now() })
+    cache.write('dayPrices', { 4151: { avgHigh: 2, avgLow: 1 } })
+    expect(cache.readSnapshot().dayPrices).toEqual({ 4151: { avgHigh: 2, avgLow: 1 } })
   })
 
   test('corrupted JSON is removed and ignored', () => {

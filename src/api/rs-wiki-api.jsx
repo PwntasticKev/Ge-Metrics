@@ -40,6 +40,17 @@ export const getVolumeData = async () => {
   }
 }
 
+// Average buy/sell price over the last full day ({ [id]: { avgHigh, avgLow } }).
+// Optional context: {} on failure, so pages fall back to live prices alone.
+export const getDayPriceData = async () => {
+  try {
+    return await wikiItemsService.getDayPrices()
+  } catch (error) {
+    console.error('Failed to fetch day average prices:', error)
+    return {}
+  }
+}
+
 // Fetches historical data for a specific item
 // Note: OSRS Wiki API start parameter is unreliable - fetching without it
 export const getItemHistoryById = async (timeframe, id) => {

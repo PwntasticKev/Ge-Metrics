@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Badge,
   Center,
@@ -12,7 +12,6 @@ import {
   Table,
   Text,
   TextInput,
-  Tooltip,
   UnstyledButton,
   useMantineTheme,
   Button,
@@ -29,7 +28,8 @@ import {
 } from '@tabler/icons-react'
 import MiniChart from '../charts/MiniChart.jsx'
 import HoldingParts from './HoldingParts.jsx'
-import { Link, useLocation } from 'react-router-dom'
+import ItemLines from './ItemLines.jsx'
+import { Link } from 'react-router-dom'
 import { useMediaQuery } from '@mantine/hooks'
 import { calculateGETax } from '../../utils/utils.jsx'
 import { useSearchState } from '../../hooks/useSearchState.js'
@@ -89,11 +89,11 @@ const useStyles = createStyles((theme) => ({
 
 function Th ({ children, reversed, sorted, onSort }) {
   const { classes } = useStyles()
-  const Icon = sorted ? (reversed ? IconChevronUp : IconChevronDown) : IconSelector
+  const Icon = sorted ? (reversed ? IconChevronDown : IconChevronUp) : IconSelector
   return (
         <th className={classes.th}>
             <UnstyledButton onClick={onSort} className={classes.control}>
-                <Group position="apart">
+                <Group position="apart" noWrap spacing="xs">
                     <Text fz="sm">
                         {children}
                     </Text>
@@ -106,54 +106,35 @@ function Th ({ children, reversed, sorted, onSort }) {
   )
 }
 
+// Matches the row's own text and the names of everything bought or sold.
 function filterData (data, search) {
   const query = search.toLowerCase().trim()
-  return data.filter((item) =>
-    item && Object.keys(item).some((key) => {
-      const value = item[key]
-      if (typeof value === 'string') {
-        return value.toLowerCase().includes(query)
-      }
-      return false
-    })
-  )
+  const matches = value => typeof value === 'string' && value.toLowerCase().includes(query)
+  return data.filter(row => row && (
+    Object.values(row).some(matches) ||
+    [...(row.items ?? []), ...(row.sellItems ?? [])].some(part => matches(part?.name))
+  ))
 }
 
-function sortData (data, payload) {
-  const { sortBy, reversed, search } = payload
+const toNumber = value => parseFloat(String(value ?? '').replace(/,/g, ''))
+const isFlagged = row => Boolean(row.stale || row.suspicious)
 
-  if (!sortBy) {
-    return filterData(data, search)
-  }
-
-  return filterData(
-    [...data].sort((a, b) => {
-      let aValue = a[sortBy]
-      let bValue = b[sortBy]
-
-      // Handle profit specifically for numeric sorting
-      if (sortBy === 'profit' || sortBy === 'sellPrice' || sortBy === 'potential') {
-        aValue = parseFloat(String(aValue ?? '').replace(/,/g, ''))
-        bValue = parseFloat(String(bValue ?? '').replace(/,/g, ''))
-        // Unknown values (no 4h estimate) always sort last.
-        aValue = Number.isFinite(aValue) ? aValue : (reversed ? -Infinity : Infinity)
-        bValue = Number.isFinite(bValue) ? bValue : (reversed ? -Infinity : Infinity)
-        if (aValue === bValue) return 0
-      }
-
-      // Handle numeric comparisons
-      if (reversed) {
-        return bValue - aValue // Descending
-      }
-      return aValue - bValue // Ascending
-    }),
-    search
-  )
+function sortData (data, { sortBy, reversed, search }) {
+  const rows = filterData(data, search)
+  if (!sortBy) return rows
+  return [...rows].sort((a, b) => {
+    // Prices we don't trust never top the list.
+    if (isFlagged(a) !== isFlagged(b)) return isFlagged(a) ? 1 : -1
+    const aValue = toNumber(a[sortBy])
+    const bValue = toNumber(b[sortBy])
+    // Unknown values (no 4h estimate) always sort last.
+    if (!Number.isFinite(aValue) || !Number.isFinite(bValue)) return Number.isFinite(bValue) - Number.isFinite(aValue)
+    return reversed ? bValue - aValue : aValue - bValue
+  })
 }
 
-export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraphInfo, items, sellPriceLabel = 'Sell Price' }) {
+export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraphInfo, items, sellPriceLabel = 'Sell Price', pageSize = 30 }) {
   const theme = useMantineTheme()
-  const location = useLocation()
   // Rows from the shared engine carry a 4h estimate (buy limit and volume capped).
   const showPotential = data.some(row => row && 'potential' in row)
   const isMobile = useMediaQuery('(max-width: 768px)')
@@ -162,47 +143,33 @@ export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraph
   
   // Smart search state with URL and localStorage persistence
   const { search, setSearch, debouncedSearch } = useSearchState()
-  const [sortedData, setSortedData] = useState(data)
   const [sortBy, setSortBy] = useState(null)
   const [reverseSortDirection, setReverseSortDirection] = useState(false)
+  const sortedData = useMemo(
+    () => sortData(data, { sortBy, reversed: reverseSortDirection, search: debouncedSearch })
+      .filter(row => typeof row.profit !== 'undefined' && Array.isArray(row.items)),
+    [data, sortBy, reverseSortDirection, debouncedSearch]
+  )
 
-  const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 30
+  // A new search or sort starts at page one; a price refresh keeps your page.
+  const view = `${debouncedSearch}|${sortBy}|${reverseSortDirection}`
+  const [pageState, setPageState] = useState({ view, page: 1 })
+  const totalPages = Math.max(1, Math.ceil(sortedData.length / pageSize))
+  const currentPage = pageState.view === view ? Math.min(pageState.page, totalPages) : 1
+  const currentPageData = sortedData.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
-  const startIndex = (currentPage - 1) * itemsPerPage
-  const endIndex = startIndex + itemsPerPage
-  const currentPageData = sortedData.slice(startIndex, endIndex)
-
-  useEffect(() => {
-    // Keep the search term intact when new data is grabbed  
-    setSortedData(sortData(data, { sortBy, reversed: reverseSortDirection, search: debouncedSearch }))
-  }, [data, sortBy, reverseSortDirection, debouncedSearch])
-
+  // First click on a column sorts highest first.
   const setSorting = (field) => {
-    const reversed = field === sortBy ? !reverseSortDirection : field !== 'profit'
-    setReverseSortDirection(reversed)
+    setReverseSortDirection(field === sortBy ? !reverseSortDirection : true)
     setSortBy(field)
-    setSortedData(sortData(sortedData, { sortBy: field, reversed, search: debouncedSearch }))
-  }
-
-  const handleSearchChange = (event) => {
-    const { value } = event.currentTarget
-    const searchValue = value || ''
-    setSearch(searchValue)
-    // Immediate sorting will be handled by the useEffect with debounced search
-  }
-
-  const shouldResetField = () => {
-    setSearch('')
   }
 
   const rows = currentPageData
-    .filter(row => row && typeof row.profit !== 'undefined' && Array.isArray(row.items))
     .map((row, idx) => {
       const profitValue = Number(String(row.profit).replace(/,/g, ''))
       const isFavorite = favoriteItems.has(row.id)
       return (
-              <tr key={idx}>
+              <tr key={`${row.id}-${idx}`}>
                   {/* <td>{row.id}</td> */}
                 <td colSpan={1} style={{ verticalAlign: 'middle' }}>
 
@@ -232,35 +199,15 @@ export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraph
                     </div>
                 </td>
                 <td colSpan={2} style={{ verticalAlign: 'middle' }}>
-                    {row.items.filter(Boolean).map((item, idx) => (
-                        <Flex key={idx}>
-                            <Tooltip label={
-                                item.qty
-                                  ? `${item.name} (${item.qty})`
-                                  : item.name
-                            } position="left">
-                                <div>
-                                <Image 
-                                    fit="contain" 
-                                    width={25} 
-                                    height={25} 
-                                    src={item.img}
-                                    style={{ 
-                                        marginRight: '8px',
-                                        imageRendering: 'pixelated',
-                                        objectFit: 'contain'
-                                    }}
-                                />
-                                </div>
-                            </Tooltip>
-                            <div>
-                              {new Intl.NumberFormat().format(item.low)}
-                              {item.qty > 1 && (
-                                <Text component="span" size="xs" color="dimmed" style={{ marginLeft: '4px' }}>({item.qty})</Text>
-                              )}
-                            </div>
-                        </Flex>
-                    ))}
+                    <ItemLines
+                      label={row.direction === 'split' ? 'Buy' : null}
+                      lines={row.items.filter(Boolean).map(item => ({ ...item, price: item.low }))}
+                      total={row.cost}
+                      fee={row.fee}
+                    />
+                    {row.direction === 'split' && row.sellItems?.length > 0 && (
+                      <ItemLines label="Sell" lines={row.sellItems} />
+                    )}
                 </td>
 
                 <td style={{ verticalAlign: 'middle' }}>
@@ -284,11 +231,15 @@ export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraph
                     </div>
                 </td>
                 <td style={{
-                  color: profitValue > 0 ? theme.colors.green[7] : theme.colors.red[9],
+                  color: profitValue > 0 ? theme.colors.green[theme.colorScheme === 'dark' ? 5 : 7] : theme.colors.red[theme.colorScheme === 'dark' ? 5 : 9],
                   fontWeight: 'bold',
                   verticalAlign: 'middle'
                 }}>
                     {new Intl.NumberFormat().format(row?.profit) ?? 'N/A'}
+                    {Number.isFinite(row.roi) && <Text size="xs" color="dimmed" weight={400}>{(row.roi * 100).toFixed(1)}% ROI</Text>}
+                    {Number.isFinite(row.typicalProfit) && (
+                      <Text size="xs" weight={400} color={row.typicalProfit > 0 ? 'dimmed' : 'red'}>{`${new Intl.NumberFormat().format(row.typicalProfit)} yesterday`}</Text>
+                    )}
                 </td>
                 {showPotential && (
                   <td style={{ verticalAlign: 'middle' }}>
@@ -328,12 +279,12 @@ export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraph
   return (
         <>
             <TextInput
-                placeholder="Search by any field"
+                placeholder="Search by set or part name"
+                aria-label="Search"
                 mb="md"
                 icon={<IconSearch size="0.9rem" stroke={1.5}/>}
                 value={search}
-                onChange={handleSearchChange}
-                onClick={shouldResetField}
+                onChange={event => setSearch(event.currentTarget.value)}
             />
             <ScrollArea>
 
@@ -381,7 +332,7 @@ export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraph
                         )
                       : (
                         <tr>
-                            <td colSpan={data && data.length > 0 && data[0] ? Object.keys(data[0]).length : 1}>
+                            <td colSpan={showPotential ? 9 : 8}>
                                 <Text weight={500} align="center">
                                     Nothing found
                                 </Text>
@@ -391,9 +342,9 @@ export function ItemSetsTable ({ data, favoriteItems, onToggleFavorite, setGraph
                     </tbody>
                 </Table>
                 <Pagination
-                    total={Math.ceil(sortedData.length / itemsPerPage)}
+                    total={totalPages}
                     value={currentPage}
-                    onChange={(value) => setCurrentPage(value ?? 1)}
+                    onChange={(value) => setPageState({ view, page: value ?? 1 })}
                     gutter="md"
                     mt="md"
                     mb="md"

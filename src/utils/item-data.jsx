@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import {
   getPricingData,
   getMappingData,
-  getVolumeData
+  getVolumeData,
+  getDayPriceData
 } from '../api/rs-wiki-api'
 import { allItems, getItemSetProfit, safeParseFloat, calculateGETax } from '../utils/utils.jsx'
 import { itemRecipes } from '../components/Table/data/item-set-filters.jsx'
@@ -26,7 +27,7 @@ const ItemData = () => {
   useEffect(() => {
     let cancelled = false
 
-    const applyPrices = ({ mappingData, pricesById, volumesById, fetchedAt }) => {
+    const applyPrices = ({ mappingData, pricesById, volumesById, dayPricesById = {}, fetchedAt }) => {
         const enrichedItems = mappingData.map(item => {
           const priceData = pricesById[item.id]
           const highPrice = safeParseFloat(priceData?.high, 0)
@@ -53,6 +54,8 @@ const ItemData = () => {
             low: lowPrice,
             lowTime: priceData ? priceData.lowTime : null,
             volume: volumeData || 0,
+            avgHigh: dayPricesById[item.id]?.avgHigh ?? null,
+            avgLow: dayPricesById[item.id]?.avgLow ?? null,
             
             // Trash data
             trashWeight,
@@ -117,7 +120,7 @@ const ItemData = () => {
     // Return visit: paint the last saved prices right away, then refresh.
     const cached = hasDataRef.current ? null : pricesCache.readSnapshot()
     if (cached) {
-      applyPrices({ mappingData: cached.mapping, pricesById: cached.latest, volumesById: cached.volumes, fetchedAt: cached.savedAt })
+      applyPrices({ mappingData: cached.mapping, pricesById: cached.latest, volumesById: cached.volumes, dayPricesById: cached.dayPrices, fetchedAt: cached.savedAt })
     }
 
     const fetchAllData = async () => {
@@ -129,10 +132,11 @@ const ItemData = () => {
       try {
         // Item mapping rarely changes: reuse it for a day instead of refetching.
         const freshMapping = pricesCache.readFresh('mapping')
-        const [pricingResponse, fetchedMapping, volumeResponse] = await Promise.all([
+        const [pricingResponse, fetchedMapping, volumeResponse, dayPricesById] = await Promise.all([
           getPricingData(),
           freshMapping ? null : getMappingData(),
-          getVolumeData()
+          getVolumeData(),
+          getDayPriceData()
         ])
 
         // Check if API calls were successful
@@ -149,8 +153,9 @@ const ItemData = () => {
         if (fetchedMapping?.length) pricesCache.write('mapping', fetchedMapping)
         pricesCache.write('latest', pricesById)
         pricesCache.write('volumes', volumesById)
+        if (Object.keys(dayPricesById).length) pricesCache.write('dayPrices', dayPricesById)
 
-        if (!cancelled) applyPrices({ mappingData, pricesById, volumesById, fetchedAt: Date.now() })
+        if (!cancelled) applyPrices({ mappingData, pricesById, volumesById, dayPricesById, fetchedAt: Date.now() })
       } catch (error) {
         console.error('Error fetching all item data:', error)
         // Keep showing the prices we have (with their real age) if a refresh fails.
