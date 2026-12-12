@@ -21,7 +21,8 @@ export const PRICE_CACHE_POLICY = Object.freeze({
   mapping: Object.freeze({ freshMs: DAY, maxAgeMs: 7 * DAY }),
   // Prices move by the minute: always refetch, paint only if recent.
   latest: Object.freeze({ freshMs: 0, maxAgeMs: HOUR }),
-  volumes: Object.freeze({ freshMs: 0, maxAgeMs: HOUR })
+  volumes: Object.freeze({ freshMs: 0, maxAgeMs: HOUR }),
+  dayPrices: Object.freeze({ freshMs: 0, maxAgeMs: HOUR })
 })
 
 const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -30,7 +31,8 @@ const isMapping = value => Array.isArray(value) && value.length > 0 && value.eve
 const VALIDATORS = Object.freeze({
   mapping: isMapping,
   latest: isPlainObject,
-  volumes: isPlainObject
+  volumes: isPlainObject,
+  dayPrices: isPlainObject
 })
 
 const isQuotaError = error =>
@@ -125,7 +127,9 @@ export function createPricesCache ({ storage = defaultStorage(), now = () => Dat
     const latest = read('latest')
     const volumes = read('volumes')
     if (!mapping || !latest || !volumes) return null
-    return { mapping: mapping.data, latest: latest.data, volumes: volumes.data, savedAt: latest.savedAt }
+    // Day averages only refine the estimates, so a paint doesn't wait for them.
+    const dayPrices = read('dayPrices')?.data ?? {}
+    return { mapping: mapping.data, latest: latest.data, volumes: volumes.data, dayPrices, savedAt: latest.savedAt }
   }
 
   return Object.freeze({ read, readFresh, write, readSnapshot })

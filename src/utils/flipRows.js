@@ -46,10 +46,10 @@ export function toAllItemsRow (item, { nowSec = nowInSec(), budget = null, natur
 }
 
 // A row worth recommending: makes money, can be filled, prices are fresh and
-// the margin isn't a one-off fluke. Flagged rows stay listed (and searchable),
+// the margin isn't a one-off fluke (it also paid at yesterday's averages). Flagged rows stay listed (and searchable),
 // just below every recommendable one.
 export const isRecommendable = row =>
-  row.profit > 0 && row.maxQty !== 0 && !row.stale && !row.suspicious
+  row.profit > 0 && (row.typicalProfit ?? 1) > 0 && row.maxQty !== 0 && !row.stale && !row.suspicious
 
 export function sortRows (rows, sortBy = DEFAULT_ROW_SORT) {
   const metric = row => (Number.isFinite(row[sortBy]) ? row[sortBy] : -Infinity)
@@ -92,12 +92,17 @@ function toCombinationRow (recipe, market, itemsById, sortBy, budget) {
     how: describeHow(normalized),
     // What you buy, with the engine's quantities and the price it was priced at.
     items: flip.buy.map(l => ({ ...itemsById.get(l.id), img: wikiImage(l.icon), qty: l.qty > 1 ? l.qty : undefined, low: l.price })),
+    // What you sell: one set, or every part of a split.
+    sellItems: flip.sell.map(l => ({ id: l.id, name: l.name, img: wikiImage(l.icon), qty: l.qty > 1 ? l.qty : undefined, price: l.price })),
+    cost: flip.cost,
+    fee: flip.conversionCost,
     img: wikiImage(set.icon),
     high: formatGp.format(revenue),
     sellPrice: revenue,
     // The set's own price, for its chart (a split sells parts, not the set).
     chartPrice: Number(set.high) || Number(set.low) || null,
     profit: flip.profit,
+    typicalProfit: flip.typicalProfit,
     tax: flip.tax,
     roi: flip.roi,
     maxQty: flip.maxSets,

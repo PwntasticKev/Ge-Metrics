@@ -13,9 +13,10 @@ export function applyBudget (flip, budget) {
   if (!field) return flip
   const affordable = Math.floor(budget / unitCost)
   const qty = flip[field] === null ? affordable : Math.min(flip[field], affordable)
+  const unitProfit = flip.safeProfit ?? flip.profit
   // GP/hour can't exceed what the capped 4h quantity allows either.
   const perHour = 'perHour' in flip && flip.perHour !== null ? Math.min(flip.perHour, flip.profit * qty / 4) : flip.perHour
-  return Object.freeze({ ...flip, [field]: qty, potential: flip.profit * qty, perHour, affordable: qty > 0 })
+  return Object.freeze({ ...flip, [field]: qty, potential: unitProfit * qty, perHour, affordable: qty > 0 })
 }
 
 // Ranked list helper: cap every flip, drop the unaffordable, re-sort.

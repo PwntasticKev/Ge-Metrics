@@ -4,26 +4,42 @@ import {
   Loader,
   Group,
   Text,
-  Badge,
-  Card
+  Badge
 } from '@mantine/core'
-import { IconClock, IconRefresh } from '@tabler/icons-react'
-import React, { useState, useEffect } from 'react'
+import { IconClock } from '@tabler/icons-react'
+import React, { useState, useEffect, useMemo } from 'react'
 import ItemSetsTable from '../../components/Table/item-sets-table.jsx'
 import ItemData from '../../utils/item-data.jsx'
 import { getRelativeTime } from '../../utils/utils.jsx'
-import { COMBINATION_RECIPES, DEFAULT_ROW_SORT, buildCombinationRows } from '../../utils/flipRows.js'
+import { COMBINATION_RECIPES, DEFAULT_ROW_SORT, buildCombinationRows, isRecommendable } from '../../utils/flipRows.js'
 import RankControls from '../../components/Table/RankControls.jsx'
 import { useBudget } from '../../hooks/useBudget.js'
 import { useFavorites } from '../../hooks/useFavorites.js'
 import GraphModal from '../../shared/modals/graph-modal.jsx'
 import PremiumPageWrapper from '../../components/PremiumPageWrapper'
 
+// Enough rows to scan most of the list without paging; charts load as you scroll.
+const ROWS_PER_PAGE = 100
+
+// Ticks on its own so the table doesn't re-render every second.
+function PriceAge ({ fetchedAt }) {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const interval = setInterval(() => setNow(new Date()), 1000)
+    return () => clearInterval(interval)
+  }, [])
+  return (
+    <Badge color="blue" size="lg">
+      <Group spacing="xs">
+        <IconClock size={14} />
+        <span>Prices {getRelativeTime(fetchedAt, now)}</span>
+      </Group>
+    </Badge>
+  )
+}
+
 export default function CombinationItems () {
   const { items, mapStatus, priceStatus, pricesUpdatedAt } = ItemData()
-  const [lastFetchTime, setLastFetchTime] = useState(new Date())
-  const [currentTime, setCurrentTime] = useState(new Date())
-  const [itemSets, setItemSets] = useState([])
   const [sortBy, setSortBy] = useState(DEFAULT_ROW_SORT)
   const [budget, setBudget] = useBudget()
   const [graphInfo, setGraphInfo] = useState({ open: false, item: null })
@@ -35,23 +51,15 @@ export default function CombinationItems () {
       .map(fav => fav.itemId)
   )
 
-  useEffect(() => {
-    if (priceStatus === 'success' && items.length > 0) {
-      // Prices painted from the saved copy show their real age.
-      setLastFetchTime(pricesUpdatedAt ? new Date(pricesUpdatedAt) : new Date())
-      // Shared flipping engine (same as the app): GE item sets both ways +
-      // crafted combinations, best direction picked after buy-limit/volume caps.
-      setItemSets(buildCombinationRows(COMBINATION_RECIPES, items, { sortBy, budget }))
-    }
-  }, [priceStatus, items, pricesUpdatedAt, sortBy, budget])
-
-  // Update current time every second for live ticker
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentTime(new Date())
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [])
+  // Shared flipping engine (same as the app): GE item sets both ways + crafted
+  // combinations, best direction picked after buy-limit/volume caps.
+  const itemSets = useMemo(
+    () => (items.length ? buildCombinationRows(COMBINATION_RECIPES, items, { sortBy, budget }) : []),
+    [items, sortBy, budget]
+  )
+  const profitable = useMemo(() => itemSets.filter(isRecommendable).length, [itemSets])
+  // Prices painted from the saved copy show their real age.
+  const fetchedAt = useMemo(() => new Date(pricesUpdatedAt ?? Date.now()), [pricesUpdatedAt])
 
   const isLoading = mapStatus === 'loading' || priceStatus === 'loading' || isLoadingFavorites
 
@@ -71,45 +79,16 @@ export default function CombinationItems () {
               <div>
                 <Text size="xl" weight={700} color="white">Arbitrage Tracker</Text>
                 <Text size="sm" color="rgba(255, 255, 255, 0.7)">
-                  Buy the parts and combine them into the set, or buy the set and split it into parts, whichever makes more. Ranked by profit from one 4h buy-limit window, capped by trade volume.
+                  Buy the parts and combine them into the set, or buy the set and split it into parts, whichever makes more. 4h profit uses the lower of the live profit and yesterday’s average, so one odd trade can’t push a set to the top. It’s capped by buy limit and trade volume.
                 </Text>
               </div>
               <Group spacing="md">
-              <Badge
-                color="blue"
-                size="lg"
-              >
-                <Group spacing="xs">
-                  <IconClock size={14} />
-                  <span>{getRelativeTime(lastFetchTime, currentTime)}</span>
-                </Group>
-              </Badge>
-              <Badge
-                color={itemSets.length > 0 ? 'green' : 'orange'}
-                size="lg"
-              >
-                {itemSets.length} Sets Available
-              </Badge>
+                <PriceAge fetchedAt={fetchedAt} />
+                <Badge color={profitable > 0 ? 'green' : 'orange'} size="lg">
+                  {profitable} profitable of {itemSets.length}
+                </Badge>
             </Group>
           </Group>
-
-          <Card withBorder p="md" mb="md" style={{ backgroundColor: 'rgba(25, 113, 194, 0.1)' }}>
-            <Group position="apart">
-              <div>
-                <Text weight={500} size="sm" color="white">Data Status</Text>
-                <Text size="xs" color="rgba(255, 255, 255, 0.7)">
-                  Last updated {getRelativeTime(lastFetchTime, currentTime)} •
-                  {itemSets.length} combination sets tracked
-                </Text>
-              </div>
-              <Badge color="green">
-                <Group spacing="xs">
-                  <IconRefresh size={12} />
-                  <span>Live Data</span>
-                </Group>
-              </Badge>
-            </Group>
-          </Card>
 
           <RankControls sortBy={sortBy} onSortChange={setSortBy} budget={budget} onBudgetChange={setBudget} />
 
@@ -117,6 +96,7 @@ export default function CombinationItems () {
             <ItemSetsTable
               key={`${sortBy}:${budget ?? ''}`}
               data={itemSets}
+              pageSize={ROWS_PER_PAGE}
               items={items}
               favoriteItems={favoriteItemIds}
               onToggleFavorite={(itemId) => toggleFavorite(itemId, 'combination')}

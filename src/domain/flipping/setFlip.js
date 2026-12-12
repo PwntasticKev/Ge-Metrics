@@ -19,6 +19,15 @@ const minKnown = values => {
 
 const line = (item, qty, price) => Object.freeze({ id: item.id, name: item.name, icon: item.icon, qty, price, total: price * qty })
 
+// The same trade at the last full day's average prices. The live quote is only
+// the last trade on each side, so one odd trade can invent a margin; this says
+// whether it was there all day. Null when any average is missing.
+function typicalProfit (bought, sold, conversionCost) {
+  if (bought.some(({ item }) => !item.avgLow) || sold.some(({ item }) => !item.avgHigh)) return null
+  const cost = sum(bought.map(({ item, qty }) => item.avgLow * qty)) + conversionCost
+  return sum(sold.map(({ item, qty }) => (item.avgHigh - geTax(item.avgHigh, item.id)) * qty)) - cost
+}
+
 function combine (set, parts, conversionCost) {
   const buy = parts.map(({ item, qty }) => line(item, qty, item.low))
   const sell = [line(set, 1, set.high)]
@@ -28,6 +37,7 @@ function combine (set, parts, conversionCost) {
     buy,
     sell,
     tax: geTax(set.high, set.id),
+    typicalProfit: typicalProfit(parts, [{ item: set, qty: 1 }], conversionCost),
     buyLimitCap: Math.min(...parts.map(({ item, qty }) => Math.floor(buyLimitOf(item) / qty))),
     conversionCost
   }
@@ -42,6 +52,7 @@ function split (set, parts, conversionCost) {
     buy,
     sell,
     tax: sum(parts.map(({ item, qty }) => geTax(item.high, item.id) * qty)),
+    typicalProfit: typicalProfit([{ item: set, qty: 1 }], parts, conversionCost),
     buyLimitCap: buyLimitOf(set),
     conversionCost
   }
@@ -80,6 +91,11 @@ function finish (plan, { recipe, set, liquidityCap, nowSec, staleAfterSec, holdi
   const profit = revenue - cost - plan.tax
   const maxSets = minKnown([plan.buyLimitCap, liquidityCap])
   const roi = profit / cost
+  // Plan on the lower of live and typical profit.
+  const safeProfit = plan.typicalProfit === null ? profit : Math.min(profit, plan.typicalProfit)
+  // A huge margin is usually a fluke quote, except on a GE set (a guaranteed
+  // exchange) that also paid at yesterday's averages.
+  const confirmed = recipe.kind === 'ge-set' && plan.typicalProfit > 0
   return Object.freeze({
     id: recipe.id,
     kind: recipe.kind,
@@ -95,12 +111,14 @@ function finish (plan, { recipe, set, liquidityCap, nowSec, staleAfterSec, holdi
     revenue,
     tax: plan.tax,
     profit,
+    typicalProfit: plan.typicalProfit,
+    safeProfit,
     roi,
     maxSets,
-    potential: maxSets === null ? null : profit * maxSets,
+    potential: maxSets === null ? null : safeProfit * maxSets,
     ageSec,
     stale: ageSec !== null && ageSec > staleAfterSec,
-    suspicious: roi > MAX_PLAUSIBLE_ROI,
+    suspicious: roi > MAX_PLAUSIBLE_ROI && !confirmed,
     holding
   })
 }
@@ -138,7 +156,7 @@ export function computeSetFlipOptions (recipe, market, { staleAfterSec = DEFAULT
 }
 
 const isEligible = (flip, { minProfit = 1, includeSuspicious = false } = {}) =>
-  flip.profit >= minProfit && flip.maxSets !== 0 && (includeSuspicious || !flip.suspicious)
+  flip.safeProfit >= minProfit && flip.maxSets !== 0 && (includeSuspicious || !flip.suspicious)
 
 // Picks the direction (combine or split) that is best by `pickBy` *after*
 // buy-limit, liquidity and budget caps, preferring directions that pass the

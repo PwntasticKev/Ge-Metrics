@@ -3,7 +3,7 @@
 // the server used to return, so existing pages keep working unchanged.
 
 import { pricesCache } from '../local/pricesCache.js'
-import { dailyVolumesFrom, fetchFreshestDay } from '../../domain/flipping/dailyAverages.js'
+import { dailyVolumesFrom, dayPricesFrom, fetchFreshestDay } from '../../domain/flipping/dailyAverages.js'
 
 const WIKI_BASE_URL = 'https://prices.runescape.wiki/api/v1/osrs'
 // Shorter than the pages' 60s refresh so each refresh sees new prices, while
@@ -146,6 +146,9 @@ export function createWikiItemsService ({ fetchImpl = (...args) => fetch(...args
   // Items traded per day: both sides of the 24h window.
   const getDailyVolumes = async () => dailyVolumesFrom((await getDayAverages()).data)
 
+  // Average buy and sell price over that same day.
+  const getDayPrices = async () => dayPricesFrom((await getDayAverages()).data)
+
   const getVolumes = () => cached('volumes', PRICES_TTL_MS, async () => {
     const [daily, hourly] = await Promise.all([
       getDayAverages(),
@@ -160,7 +163,7 @@ export function createWikiItemsService ({ fetchImpl = (...args) => fetch(...args
     return first ? { lastUpdatedAt: first.lastUpdatedAt } : null
   }
 
-  return { getLatest, getMapping, getVolumes, getDailyVolumes, getVolumesLastUpdated }
+  return { getLatest, getMapping, getVolumes, getDailyVolumes, getDayPrices, getVolumesLastUpdated }
 }
 
 export const wikiItemsService = createWikiItemsService({ mappingStore: pricesCache })

@@ -23,6 +23,8 @@ const DATA_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const OUTPUT = path.join(DATA_DIR, 'wikiCombinations.js')
 const POTIONS_OUTPUT = path.join(DATA_DIR, 'wikiPotions.js')
 const MIN_EXPECTED_POTIONS = 30
+// The wiki lists these as recipes, but they are rare rolls, not guaranteed.
+const CHANCE_OUTPUTS = new Set([31572]) // Squid beak: 1/512 to 1/1,024 per squid cut
 
 async function getJson (url) {
   const response = await fetch(url, { headers: { 'User-Agent': USER_AGENT } })
@@ -47,7 +49,7 @@ export function toCombination ({ page_name: page, production_json: json }, byNam
   let production
   try { production = JSON.parse(json) } catch { return null }
   const output = production.output?.name && byName.get(production.output.name.toLowerCase())
-  if (!output || Number(production.output.quantity || 1) !== 1) return null
+  if (!output || CHANCE_OUTPUTS.has(output.id) || Number(production.output.quantity || 1) !== 1) return null
 
   let fee = 0
   const counts = new Map()

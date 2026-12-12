@@ -37,6 +37,12 @@ export async function fetchFreshestDay (fetchDay, nowSec) {
   return fallback
 }
 
+// { [id]: { avgHighPrice, avgLowPrice } } -> { [id]: { avgHigh, avgLow } }
+export function dayPricesFrom (averages = {}) {
+  const price = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null)
+  return Object.fromEntries(Object.entries(averages ?? {}).map(([id, a]) => [id, { avgHigh: price(a?.avgHighPrice), avgLow: price(a?.avgLowPrice) }]))
+}
+
 // { [id]: { highPriceVolume, lowPriceVolume } } -> { [id]: items traded that day }
 export function dailyVolumesFrom (averages = {}) {
   const count = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0)
